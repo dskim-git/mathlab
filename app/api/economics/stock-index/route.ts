@@ -17,6 +17,8 @@ const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36";
 const YAHOO_API = "https://query2.finance.yahoo.com";
 
+const MIN_HISTORY_POINTS = 100; // 10년 일봉이면 수천 점 — 이보다 적으면 비정상 응답
+
 const INDEX_SYMBOLS: Record<string, string> = {
   kospi: "%5EKS11",
   kosdaq: "%5EKQ11",
@@ -51,6 +53,10 @@ async function fetchIndexHistory(sym: string) {
     if (typeof close !== "number" || !Number.isFinite(close)) return [];
     return [{ date: dateFormatter.format(new Date(timestamp * 1000)), close }];
   });
+  // 야후가 일부 지수(^KS200 등)의 기간 조회에 현재가 1점만 돌려줄 때가 있다.
+  // 그대로 쓰면 내장 시계열이 1점짜리로 덮여 선이 사라지므로, 점이 부족하면 실패로 보고
+  // 호출부 폴백(내장 시계열 + 현재가 병합)을 타게 한다.
+  if (points.length < MIN_HISTORY_POINTS) throw new Error(`${sym} history too short (${points.length})`);
   const current = result.meta?.regularMarketPrice;
   const currentTime = result.meta?.regularMarketTime;
   if (typeof current === "number" && typeof currentTime === "number") {
