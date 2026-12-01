@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReflectionForm from "@/components/activities/ReflectionForm";
 import type { ReflectionQuestion } from "@/lib/activities/reflection";
 import { AS_OF, CURRENCIES, CURRENT_KRW, RANGE_KRW, MONTHLY, OIL_USD } from "./data";
@@ -62,7 +62,7 @@ export default function ExchangeImpactLab() {
           환율이 오르내리면 <b className="text-emerald-200">수출·수입·여행·유학·물가</b>가 어떻게 달라질까요? 실제 환율
           데이터로 손익을 시뮬레이션하고, 우리 삶에 미치는 영향과 흔한 오해를 카드 퀴즈로 확인해 봐요.
         </p>
-        <p className="mt-1 text-xs text-slate-500">환율 Frankfurter(ECB) · 국제유가 WTI · 기준일 {AS_OF}</p>
+        <p className="mt-1 text-xs text-slate-500">환율 Frankfurter(ECB) · 국제유가 WTI · 열 때 오늘 값을 자동으로 불러와요(실패하면 내장 {AS_OF})</p>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2">
@@ -123,6 +123,12 @@ function SimTab() {
   const dMax = Math.max(Math.ceil((RANGE_KRW[code].max * unit) / 10) * 10, Math.ceil(dispCur / 10) * 10);
   const [disp, setDisp] = useState(Math.round(CURRENT_KRW[code] * unit)); // 슬라이더(표시 환율)
   const per = disp / unit; // 원 / 1단위 (슬라이더)
+
+  // 처음 열 때 오늘 기준 최신 자료를 자동으로 불러온다(실패하면 내장 스냅샷 유지).
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function refresh() {
     setLiveState("loading");

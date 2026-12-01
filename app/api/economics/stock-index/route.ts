@@ -33,7 +33,10 @@ type SeriesPoint = { date: string; close: number };
 async function fetchIndexHistory(sym: string) {
   const period2 = Math.floor(Date.now() / 1000);
   const period1 = period2 - 10 * 365 * 24 * 60 * 60;
-  const url = `${YAHOO_API}/v8/finance/chart/${sym}?period1=${period1}&period2=${period2}&interval=1d&_=${Date.now()}`;
+  // ^KS200 은 야후가 2023-04 이후 종가를 주지 않는다 → KODEX 200 ETF(069500.KS)를 현재 지수에 맞춰 환산해 쓴다.
+  const proxied = sym === INDEX_SYMBOLS.kospi200;
+  const histSym = proxied ? "069500.KS" : sym;
+  const url = `${YAHOO_API}/v8/finance/chart/${histSym}?period1=${period1}&period2=${period2}&interval=1d&_=${Date.now()}`;
   const res = await fetch(url, { headers: { "User-Agent": UA }, cache: "no-store" });
   if (!res.ok) throw new Error(`${sym} history -> ${res.status}`);
   const result = (await res.json())?.chart?.result?.[0];
@@ -48,17 +51,25 @@ async function fetchIndexHistory(sym: string) {
     month: "2-digit",
     day: "2-digit",
   });
+  let scale = 1;
+  let liveQuote: IndexQuote | null = null;
+  if (proxied) {
+    liveQuote = await fetchIndexQuote(sym);
+    const etfNow = result.meta?.regularMarketPrice;
+    if (!liveQuote.price || typeof etfNow !== "number" || etfNow <= 0) throw new Error(`${sym} proxy scale failed`);
+    scale = liveQuote.price / etfNow;
+  }
   const points: SeriesPoint[] = timestamps.flatMap((timestamp, i) => {
     const close = closes[i];
     if (typeof close !== "number" || !Number.isFinite(close)) return [];
-    return [{ date: dateFormatter.format(new Date(timestamp * 1000)), close }];
+    return [{ date: dateFormatter.format(new Date(timestamp * 1000)), close: Math.round(close * scale * 100) / 100 }];
   });
   // 야후가 일부 지수(^KS200 등)의 기간 조회에 현재가 1점만 돌려줄 때가 있다.
   // 그대로 쓰면 내장 시계열이 1점짜리로 덮여 선이 사라지므로, 점이 부족하면 실패로 보고
   // 호출부 폴백(내장 시계열 + 현재가 병합)을 타게 한다.
   if (points.length < MIN_HISTORY_POINTS) throw new Error(`${sym} history too short (${points.length})`);
-  const current = result.meta?.regularMarketPrice;
-  const currentTime = result.meta?.regularMarketTime;
+  const current = liveQuote ? liveQuote.price : result.meta?.regularMarketPrice;
+  const currentTime = liveQuote ? liveQuote.time : result.meta?.regularMarketTime;
   if (typeof current === "number" && typeof currentTime === "number") {
     const date = dateFormatter.format(new Date(currentTime * 1000));
     const last = points[points.length - 1];
@@ -78,7 +89,8 @@ async function fetchIndexHistory(sym: string) {
   const daily = points.filter((point) => point.date >= dailyStart.toISOString().slice(0, 10));
   return {
     price: typeof current === "number" ? current : null,
-    prevClose: typeof result.meta?.chartPreviousClose === "number" ? result.meta.chartPreviousClose : null,
+    // 기간 조회의 meta.chartPreviousClose 는 '기간 시작 직전 종가'(10년 전)라 전일 대비에 쓸 수 없다.
+    prevClose: liveQuote?.prevClose ?? (points.length >= 2 ? points[points.length - 2].close : null),
     time: typeof currentTime === "number" ? currentTime : null,
     asOf: latestDate,
     series: { yearly: [...yearly.values()], monthly: [...monthly.values()], daily },
