@@ -289,7 +289,7 @@ function SeriesTab() {
       const histories = json.quotes as Record<IndexKey, { price: number | null; time: number | null; series: { yearly: SeriesPoint[]; monthly: SeriesPoint[]; daily: SeriesPoint[] } | null }>;
       const mergeCurrentPoint = (key: IndexKey) => {
         const history = histories[key];
-        if (history.series?.daily.length) return history.series;
+        if (history.series && history.series.daily.length >= 20 && history.series.monthly.length >= 12) return history.series;
         if (history.price == null || history.time == null) return currentSeries[key];
         const date = new Date(history.time * 1000).toISOString().slice(0, 10);
         const merge = (points: SeriesPoint[], periodDate: string) => {
