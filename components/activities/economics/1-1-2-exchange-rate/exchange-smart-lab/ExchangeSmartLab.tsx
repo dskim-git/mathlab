@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ReflectionForm from "@/components/activities/ReflectionForm";
 import type { ReflectionQuestion } from "@/lib/activities/reflection";
 import { AS_OF, CURRENCIES, CURRENT_KRW } from "./data";
@@ -60,7 +60,7 @@ export default function ExchangeSmartLab() {
           은행·환전소에는 <b className="text-emerald-200">매매기준율</b>과 <b className="text-rose-200">살 때</b>·<b className="text-sky-200">팔 때</b> 가격이
           따로 있어요. 실제 환율로 환전을 체험하며 <b className="text-emerald-200">환전 수수료</b>를 확인하고, 어떻게 하면 손해를 줄일 수 있는지 알아봐요.
         </p>
-        <p className="mt-1 text-xs text-slate-500">환율 Frankfurter(ECB) · 기준일 {AS_OF} · 현찰 수수료율은 일반적인 은행 기준(근사)</p>
+        <p className="mt-1 text-xs text-slate-500">환율 Frankfurter(ECB) · 열 때 오늘 환율을 자동으로 불러와요(실패하면 내장 {AS_OF}) · 현찰 수수료율은 일반적인 은행 기준(근사)</p>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2">
@@ -117,6 +117,11 @@ function BoothTab() {
   const base = rates[code] ?? CURRENT_KRW[code]; // 원/1단위 (매매기준율)
   const buy = base * (1 + cur.spread); // 살 때(원/1단위)
   const sell = base * (1 - cur.spread); // 팔 때
+
+  // 처음 열 때 오늘 기준 최신 자료를 자동으로 불러온다(실패하면 내장 스냅샷 유지).
+  useEffect(() => {
+    void refresh();
+  }, []);
 
   async function refresh() {
     setLiveState("loading");

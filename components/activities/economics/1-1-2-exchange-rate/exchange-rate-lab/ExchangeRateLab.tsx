@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReflectionForm from "@/components/activities/ReflectionForm";
 import type { ReflectionQuestion } from "@/lib/activities/reflection";
 import { AS_OF, CURRENCIES, LATEST_KRW, SERIES, type Currency } from "./data";
@@ -67,7 +67,7 @@ export default function ExchangeRateLab() {
           <b className="text-emerald-200">유럽중앙은행(ECB) 공식 환율</b>로 여러 나라 돈을 서로 바꿔 보고(원↔외화, 외화↔외화),
           주요 통화의 <b className="text-emerald-200">과거 환율 흐름</b>을 원 기준으로 비교해 봐요.
         </p>
-        <p className="mt-2 text-xs text-slate-500">출처 Frankfurter(ECB 참조환율) · 내장 스냅샷 기준일 {AS_OF} · 각 탭에서 최신 자료를 새로고침할 수 있어요</p>
+        <p className="mt-2 text-xs text-slate-500">출처 Frankfurter(ECB 참조환율) · 각 탭을 열 때 최신 자료를 자동으로 불러와요(실패하면 내장 스냅샷 {AS_OF})</p>
       </div>
 
       <div className="mt-5 flex flex-wrap gap-2 rounded-2xl border border-white/[0.06] bg-slate-900/50 p-1.5">
@@ -111,6 +111,11 @@ function ConvertTab() {
 
   const result = rates[from] && rates[to] ? (amount * rates[from]) / rates[to] : 0;
   const oneRate = rates[from] && rates[to] ? rates[from] / rates[to] : 0; // 1 from = ? to
+
+  // 처음 열 때 오늘 기준 최신 자료를 자동으로 불러온다(실패하면 내장 스냅샷 유지).
+  useEffect(() => {
+    void refresh();
+  }, []);
 
   async function refresh() {
     setLiveState("loading");
@@ -245,6 +250,11 @@ function TrendTab() {
     if (count <= 1) return count === 1 ? [0] : [];
     return Array.from({ length: count }, (_, i) => Math.round((i * (L - 1)) / (count - 1)));
   }, [L]);
+
+  // 처음 열 때 오늘 기준 최신 자료를 자동으로 불러온다(실패하면 내장 스냅샷 유지).
+  useEffect(() => {
+    void refresh();
+  }, []);
 
   async function refresh() {
     setLiveState("loading");

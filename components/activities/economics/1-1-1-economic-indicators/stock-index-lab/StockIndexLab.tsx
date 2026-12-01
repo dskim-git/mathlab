@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReflectionForm from "@/components/activities/ReflectionForm";
 import type { ReflectionQuestion } from "@/lib/activities/reflection";
 import {
@@ -123,7 +123,7 @@ export default function StockIndexLab() {
           <b className="text-emerald-200">시가총액이 지수를 움직이는 원리</b>를 체험해 봐요.
         </p>
         <p className="mt-1 text-xs text-slate-500">
-          내장 스냅샷 기준일 {AS_OF} · 새로고침 후 각 탭에 최신 응답 시각 표시 · 출처 Yahoo Finance
+          열 때 최신 자료를 자동으로 불러와요(실패하면 내장 스냅샷 {AS_OF}) · 출처 Yahoo Finance
         </p>
       </div>
 
@@ -204,6 +204,12 @@ function SeriesTab() {
   }));
   const [liveState, setLiveState] = useState<"idle" | "loading" | "error">("idle");
   const svgRef = useRef<SVGSVGElement | null>(null);
+
+  // 처음 열 때 오늘 기준 최신 시계열을 자동으로 불러온다(실패하면 내장 스냅샷 유지).
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const shown = ORDER.filter((k) => visible[k]);
   const seriesOf = (k: IndexKey) => currentSeries[k][period];
@@ -493,6 +499,10 @@ function SeriesTab() {
       {live ? (
         <div className="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.06] px-4 py-3">
           <p className="text-xs font-bold text-emerald-200">🔄 방금 불러온 최신값 (라이브)</p>
+          <p className="mt-0.5 text-[11px] text-slate-400">
+            숫자 = 지수의 현재 값, 옆의 <span className="text-rose-300">빨간색(+)</span>은 전일 대비 상승률,{" "}
+            <span className="text-sky-300">파란색(−)</span>은 하락률이에요(한국 증시 관례 색).
+          </p>
           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm">
             {ORDER.map((k) => {
               const q = live[k];
@@ -610,6 +620,12 @@ function ComposeTab() {
     () => squarify(items, { x: 0, y: 0, w: TM.W, h: TM.H }),
     [items]
   );
+
+  // 처음 열 때, 그리고 지수를 바꿀 때마다 오늘 기준 시가총액을 자동으로 불러온다.
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx]);
 
   async function refresh() {
     setLiveState("loading");
@@ -763,6 +779,11 @@ function SimTab() {
   const [liveState, setLiveState] = useState<"idle" | "loading" | "error">("idle");
   const [pct, setPct] = useState<Record<string, number>>({});
 
+  // 처음 열 때 오늘 기준 시가총액·코스피 값을 자동으로 불러온다.
+  useEffect(() => {
+    void refresh();
+  }, []);
+
   async function refresh() {
     setLiveState("loading");
     try {
@@ -792,7 +813,7 @@ function SimTab() {
   const changePct = (totalDelta / base) * 100;
 
   const anyChanged = stocks.some((s) => (pct[s.ticker] ?? 0) !== 0);
-  const maxWeight = stocks[0].weight;
+  const maxWeight = Math.max(...stocks.map((s) => s.weight));
 
   return (
     <div className="rounded-2xl border border-emerald-400/25 bg-gradient-to-br from-emerald-500/[0.06] to-teal-500/[0.04] p-4">
