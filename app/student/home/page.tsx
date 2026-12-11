@@ -62,19 +62,32 @@ export default function StudentHomePage() {
   useEffect(() => {
     let active = true;
     (async () => {
+      // 브라우저에 저장된 세션으로 사용자 id 만 얻는다(getUser 는 매번 Auth 서버 왕복).
+      // 화면 표시용이며, 실제 데이터 접근은 RLS 가 토큰으로 판정한다.
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!user) {
         if (active) setAuthChecked(true);
         return;
       }
 
-      const { data: profileRow } = await supabase
-        .from("profiles")
-        .select("role, name")
-        .eq("id", user.id)
-        .maybeSingle();
+      // 프로필과 학생 행은 서로 독립 — 동시에 조회.
+      const [{ data: profileRow }, { data: studentRow }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("role, name")
+          .eq("id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("students")
+          .select(
+            "id, school_year, student_login_id, grade, class_number, student_number, profiles!profile_id ( name )"
+          )
+          .eq("profile_id", user.id)
+          .maybeSingle(),
+      ]);
       const profile = profileRow as { role: string; name: string } | null;
       if (active) {
         setProfileName(profile?.name ?? "");
@@ -82,14 +95,6 @@ export default function StudentHomePage() {
         else if (profile?.role === "student") setUserRole("student");
         else setUserRole("other");
       }
-
-      const { data: studentRow } = await supabase
-        .from("students")
-        .select(
-          "id, school_year, student_login_id, grade, class_number, student_number, profiles!profile_id ( name )"
-        )
-        .eq("profile_id", user.id)
-        .maybeSingle();
       if (!active) return;
       const row = studentRow as unknown as {
         id: string;
@@ -129,17 +134,8 @@ export default function StudentHomePage() {
   const loadStats = useCallback(async () => {
     if (!studentId) return;
     const weekStartIso = startOfThisWeekMonday().toISOString();
-    const [
-      {
-        data: { user },
-      },
-      totalRes,
-      weeklyRes,
-      reflectionRes,
-      markedRes,
-      recentRes,
-    ] = await Promise.all([
-      supabase.auth.getUser(),
+    const [totalRes, weeklyRes, reflectionRes, markedRes, recentRes] =
+      await Promise.all([
       // 누적 활동(visits 전체) — 본인만(RLS 자체 제한).
       supabase
         .from("activity_visits")
@@ -168,8 +164,7 @@ export default function StudentHomePage() {
         .limit(3),
     ]);
 
-    // user 는 위에서 RLS 가 알아서 본인 행만 카운트하므로 별도 안 씀.
-    void user;
+    // RLS 가 본인 행만 세므로 사용자 id 를 따로 넘기지 않는다.
     setTotalCount(totalRes.count ?? 0);
     setWeeklyCount(weeklyRes.count ?? 0);
     const reflRows = (reflectionRes.data ?? []) as Array<{
@@ -189,25 +184,33 @@ export default function StudentHomePage() {
   useEffect(() => {
     let active = true;
     (async () => {
-      const { data: allSubj } = await supabase
-        .from("subjects")
-        .select("name, order_index")
-        .order("order_index");
+      const needPerms =
+        !isAdmin && studentGrade != null && studentClassNumber != null;
+      // 교과 목록과 학급 권한은 서로 독립 — 동시에 조회.
+      const [{ data: allSubj }, permsRes] = await Promise.all([
+        supabase
+          .from("subjects")
+          .select("name, order_index")
+          .order("order_index"),
+        needPerms
+          ? supabase
+              .from("class_subject_permissions")
+              .select("subject")
+              .eq("grade", studentGrade as number)
+              .eq("class_number", studentClassNumber as number)
+          : Promise.resolve({ data: null }),
+      ]);
       const all = (allSubj ?? []) as Array<{ name: string; order_index: number }>;
 
       if (isAdmin) {
         if (active) setAccessibleSubjects(all.map((s) => s.name));
         return;
       }
-      if (studentGrade == null || studentClassNumber == null) {
+      if (!needPerms) {
         if (active) setAccessibleSubjects([]);
         return;
       }
-      const { data: perms } = await supabase
-        .from("class_subject_permissions")
-        .select("subject")
-        .eq("grade", studentGrade)
-        .eq("class_number", studentClassNumber);
+      const perms = permsRes.data;
       const allowed = new Set(
         ((perms ?? []) as Array<{ subject: string }>).map((r) => r.subject)
       );
@@ -224,8 +227,9 @@ export default function StudentHomePage() {
     let active = true;
     (async () => {
       const {
-        data: { user },
-      } = await supabase.auth.getUser();
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
       if (!active || !user) return;
       const { data } = await supabase
         .from("learning_progress")

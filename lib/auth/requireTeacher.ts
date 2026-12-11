@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
+import { getAuthUser } from "@/lib/auth/authUser";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type TeacherGuardProfile = {
@@ -13,12 +15,12 @@ export type TeacherGuardProfile = {
 // 쿠키 세션으로 로그인 사용자를 확인하고, 승인된 교사/관리자가 아니면
 // /teacher/login으로 보낸다. 통과하면 그 사용자 신원으로 조회하는 서버
 // 클라이언트와 프로필을 함께 돌려준다(같은 클라이언트로 이어서 쿼리하도록).
-export async function requireTeacher() {
+// cache: 같은 요청 안에서 layout·page 가 함께 불러도 확인은 한 번만 한다.
+export const requireTeacher = cache(async function requireTeacher() {
   const supabase = await createServerSupabaseClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // 토큰을 서버 안에서 검증(getClaims) — Auth 서버 왕복 없음. lib/auth/authUser.ts 참고.
+  const user = await getAuthUser(supabase);
 
   if (!user) {
     redirect("/teacher/login");
@@ -41,4 +43,4 @@ export async function requireTeacher() {
   }
 
   return { supabase, user, profile };
-}
+});

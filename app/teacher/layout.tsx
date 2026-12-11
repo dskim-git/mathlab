@@ -33,13 +33,15 @@ export default function TeacherLayout({
   const [teacherName, setTeacherName] = useState("");
   const [teacherRole, setTeacherRole] = useState<"teacher" | "admin" | "">("");
 
+  // 게이트 확인은 교사 영역에 들어올 때 한 번만 한다(로그인 페이지 → 교사 페이지로 바뀔 때 포함).
+  // 예전엔 pathname 마다 다시 돌아, 메뉴를 누를 때마다 '확인 중...'으로 화면을 비우고
+  // 페이지를 처음부터 다시 그렸다(이동이 느리게 느껴진 원인).
   useEffect(() => {
     if (isPublicPage) {
       return;
     }
 
     let active = true;
-    setGateState("loading");
 
     (async () => {
       const {
@@ -78,7 +80,7 @@ export default function TeacherLayout({
     return () => {
       active = false;
     };
-  }, [pathname, isPublicPage]);
+  }, [isPublicPage]);
 
   if (isPublicPage) {
     return <>{children}</>;

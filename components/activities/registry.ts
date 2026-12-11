@@ -3,9 +3,12 @@
 // (교과 학습 화면 3~5초 지연의 원인). 이제 화면에 실제로 나오는 활동의 코드만 그때 받는다.
 // 새 활동을 추가할 때도 같은 꼴로 한 줄 쓴다:
 //   const Foo = dynamic(() => import("./<교과>/<중단원>/<활동>/Foo"), { loading: ActivityLoading });
+// 그리고 아래 REGISTRY 에 "slug": Foo, activitySlugs.ts 에 "slug" 를 함께 추가한다
+// (둘이 어긋나면 타입 검사가 실패한다).
 import type { ComponentType } from "react";
 import dynamic from "next/dynamic";
 import ActivityLoading from "./ActivityLoading";
+import type { ActivitySlug } from "./activitySlugs";
 
 // ─── 공통수학 ──────────────────────────────────────────────
 // [1] 다항식 — (1) 다항식의 연산
@@ -320,7 +323,8 @@ const EuclideaBingo = dynamic(() => import("./gifted/4-euclidea/euclidea-bingo/E
 // 자체 렌더(추가 props 불필요). 등록되지 않은 슬러그는 ActivityRenderer 가 '준비 중'으로 표시.
 // (probability-simulator 는 제출 props 가 많아 ActivityRenderer 에서 별도 처리한다.)
 // 파일은 교과/중단원 폴더로 정리: components/activities/<교과>/<중단원>/<활동>/.
-export const ACTIVITY_REGISTRY: Record<string, ComponentType> = {
+// 키 목록은 activitySlugs.ts 와 정확히 같아야 한다(satisfies 로 타입 검사 — 아래 끝).
+const REGISTRY = {
   // ── 공통수학 ──
   "common/mini/poly_sort_game": PolySortGame,
   "common/mini/poly_add_sub_game": PolyAddSubGame,
@@ -585,4 +589,7 @@ export const ACTIVITY_REGISTRY: Record<string, ComponentType> = {
   "gifted/euclidea_warmup": EuclideaWarmup,
   "gifted/euclidea_tool_steps": EuclideaToolSteps,
   "gifted/euclidea_bingo": EuclideaBingo,
-};
+} satisfies Record<ActivitySlug, ComponentType>;
+
+// 사용처는 임의의 문자열 슬러그로 찾으므로 string 키로 내보낸다.
+export const ACTIVITY_REGISTRY: Record<string, ComponentType> = REGISTRY;
