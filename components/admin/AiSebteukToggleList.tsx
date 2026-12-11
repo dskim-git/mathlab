@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { Alert } from "@/components/ui/Alert";
-import { SEBTEUK_MODELS } from "@/lib/ai/sebteukPrompt";
+import {
+  SEBTEUK_MODELS,
+  normalizeSebteukModelIds,
+} from "@/lib/ai/sebteukPrompt";
 
 type TeacherRow = {
   id: string; // teachers.id
@@ -93,7 +96,8 @@ export function AiSebteukToggleList({ accentText }: Props) {
     if (row.allowed_sebteuk_models == null) {
       cur = SEBTEUK_MODELS.map((m) => m.id);
     } else {
-      cur = [...row.allowed_sebteuk_models];
+      // 옛 모델 ID 가 남아 있으면 현행 ID 로 바꿔서 저장(다음 저장부터 정리됨)
+      cur = normalizeSebteukModelIds(row.allowed_sebteuk_models);
     }
     const idx = cur.indexOf(modelId);
     if (idx >= 0) cur.splice(idx, 1);
@@ -148,8 +152,9 @@ export function AiSebteukToggleList({ accentText }: Props) {
             const isOpen = openId === row.id;
             const followsGlobal = row.allowed_sebteuk_models == null;
             const allowedSet = new Set(
-              row.allowed_sebteuk_models ??
-                SEBTEUK_MODELS.map((m) => m.id)
+              row.allowed_sebteuk_models
+                ? normalizeSebteukModelIds(row.allowed_sebteuk_models)
+                : SEBTEUK_MODELS.map((m) => m.id)
             );
             return (
               <li

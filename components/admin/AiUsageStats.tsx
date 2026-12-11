@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { Alert } from "@/components/ui/Alert";
-import { SEBTEUK_MODELS } from "@/lib/ai/sebteukPrompt";
+import { SEBTEUK_MODEL_PRICING } from "@/lib/ai/sebteukPrompt";
 
 type UsageRow = {
   id: string;
@@ -23,17 +23,18 @@ type UsageRow = {
 const USD_TO_KRW = 1400;
 
 function modelPricing(model: string) {
-  return SEBTEUK_MODELS.find((m) => m.id === model);
+  return SEBTEUK_MODEL_PRICING[model];
 }
 
-// (input + cache_write*1.25 + cache_read*0.1) * inRate + output * outRate, /1M = USD
+// (input + cache_write*1.25 + cache_read*cacheReadRate) * inRate + output * outRate, /1M = USD
+// output 에는 생각(thinking) 토큰도 포함된다(5.5 세대).
 function rowCostUsd(row: UsageRow): number {
   const p = modelPricing(row.model);
   if (!p) return 0;
   return (
     (row.input_tokens * p.pricingIn +
       row.cache_write_tokens * p.pricingIn * 1.25 +
-      row.cache_read_tokens * p.pricingIn * 0.1 +
+      row.cache_read_tokens * p.pricingIn * p.cacheReadRate +
       row.output_tokens * p.pricingOut) /
     1_000_000
   );
