@@ -44,76 +44,94 @@ export default async function TeacherHomePage() {
   const isAdmin = profile.role === "admin";
   const theme = getRoleTheme("teacher");
 
-  // AI세특 권한 여부 — 관리자는 무조건 활성, 교사는 ai_sebteuk_enabled 확인
-  let aiSebteukEnabled = isAdmin;
-  if (!isAdmin) {
-    const { data: tRow } = await supabase
-      .from("teachers")
-      .select("ai_sebteuk_enabled")
-      .eq("profile_id", user.id)
-      .maybeSingle();
-    const t = tRow as { ai_sebteuk_enabled: boolean } | null;
-    aiSebteukEnabled = !!t?.ai_sebteuk_enabled;
-  }
-
-  // 담당 권한(관리자=빈 배열, UI 에서 "전체" 처리)
-  const permissionsQuery = isAdmin
-    ? Promise.resolve({ data: [] as TeacherPermissionRow[] })
+  // 속도(2026-12): 아래 조회는 서로 독립이라 한꺼번에 보낸다.
+  // 예전엔 9번가량 하나씩 차례로 기다려, 로그인 직후 교사 홈이 늦게 떴다.
+  //  - teachers 행(AI세특 권한 + 담당 권한 조회용 id)은 한 번만 읽는다.
+  //  - 담당 권한(관리자=빈 배열, UI 에서 "전체" 처리)만 teachers.id 를 기다린다.
+  const teacherInfoQuery = isAdmin
+    ? Promise.resolve({
+        aiEnabled: true,
+        permissions: [] as TeacherPermissionRow[],
+      })
     : (async () => {
-        const { data: teacherRow } = await supabase
+        const { data: tRow } = await supabase
           .from("teachers")
-          .select("id")
+          .select("id, ai_sebteuk_enabled")
           .eq("profile_id", user.id)
           .maybeSingle();
-        if (!teacherRow) return { data: [] as TeacherPermissionRow[] };
+        const t = tRow as { id: string; ai_sebteuk_enabled: boolean } | null;
+        if (!t) return { aiEnabled: false, permissions: [] as TeacherPermissionRow[] };
         const { data } = await supabase
           .from("teacher_permissions")
           .select("grade, class_number, subject")
-          .eq("teacher_id", (teacherRow as { id: string }).id);
-        return { data: (data ?? []) as TeacherPermissionRow[] };
+          .eq("teacher_id", t.id);
+        return {
+          aiEnabled: !!t.ai_sebteuk_enabled,
+          permissions: (data ?? []) as TeacherPermissionRow[],
+        };
       })();
+  const selectSubjects = async (table: string): Promise<string[]> => {
+    if (isAdmin) return [];
+    const { data } = await supabase.from(table).select("subject");
+    return ((data ?? []) as Array<{ subject: string }>).map((g) => g.subject);
+  };
 
   // 누적 응답: RLS 가 본인 권한 행만 반환하므로 그대로 count.
   // (이전엔 본인 세션 ID 안의 응답만 카운트해서 /learn 의 세션 없는 응답이 누락됐었음.)
   // 수업별 표를 위해 (student_id, subject, school_year, semester) 행도 같이 가져와 집계.
-  const [responsesCountRes, responseRowsRes, recentResponsesRes, permRes] =
-    await Promise.all([
-      supabase
-        .from("activity_responses")
-        .select("id", { count: "exact", head: true }),
-      supabase
-        .from("activity_responses")
-        .select("student_id, subject, school_year, semester"),
-      supabase
-        .from("activity_responses")
-        .select(
-          "id, created_at, activity_slug, subject, session_id, activities ( title )"
-        )
-        .order("created_at", { ascending: false })
-        .limit(5),
-      permissionsQuery,
-    ]);
+  // 내가 담당하는 개설 수업 + 그 수강생 — 표의 단위가 "학급" 에서 "수업" 으로 바뀌었다.
+  // 경제수학처럼 여러 학급에서 모인 선택 수업은 학년·반으로 셀 수 없기 때문.
+  const [
+    responsesCountRes,
+    responseRowsRes,
+    recentResponsesRes,
+    teacherInfo,
+    courseRes,
+    enrollRes,
+    grantedSubjects,
+    groupSubjects,
+    allSubjectsRes,
+  ] = await Promise.all([
+    supabase
+      .from("activity_responses")
+      .select("id", { count: "exact", head: true }),
+    supabase
+      .from("activity_responses")
+      .select("student_id, subject, school_year, semester"),
+    supabase
+      .from("activity_responses")
+      .select(
+        "id, created_at, activity_slug, subject, session_id, activities ( title )"
+      )
+      .order("created_at", { ascending: false })
+      .limit(5),
+    teacherInfoQuery,
+    supabase
+      .from("courses")
+      .select("id, school_year, semester, subject, name")
+      .order("school_year", { ascending: false })
+      .order("semester", { ascending: false })
+      .order("subject")
+      .order("name"),
+    supabase
+      .from("course_students")
+      .select("course_id, student_id")
+      .not("student_id", "is", null),
+    // 담당 학반과 무관하게 개인 부여된 교과 (RLS 가 본인 행만 반환)
+    selectSubjects("teacher_subject_permissions"),
+    // 담당 수업 그룹(선택 수업 등)의 교과 (RLS 가 자기 그룹만 반환)
+    selectSubjects("study_group_subjects"),
+    // 교과 표는 작아 전체를 받아 순서만 쓴다(담당 교과 산출을 기다렸다 다시 조회하지 않음)
+    supabase.from("subjects").select("name, order_index").order("order_index"),
+  ]);
 
   const responsesCount = (responsesCountRes as { count: number }).count ?? 0;
   const responseRows = (responseRowsRes.data ?? []) as ResponseScopeRow[];
   const recentResponses = (recentResponsesRes.data ?? []) as unknown as RecentResponseRow[];
-  const permissions = (permRes.data ?? []) as TeacherPermissionRow[];
-
-  // 내가 담당하는 개설 수업 + 그 수강생 — 표의 단위가 "학급" 에서 "수업" 으로 바뀌었다.
-  // 경제수학처럼 여러 학급에서 모인 선택 수업은 학년·반으로 셀 수 없기 때문.
-  const { data: courseRows } = await supabase
-    .from("courses")
-    .select("id, school_year, semester, subject, name")
-    .order("school_year", { ascending: false })
-    .order("semester", { ascending: false })
-    .order("subject")
-    .order("name");
-  const myCourses = (courseRows ?? []) as MyCourse[];
-
-  const { data: enrollRows } = await supabase
-    .from("course_students")
-    .select("course_id, student_id")
-    .not("student_id", "is", null);
+  const aiSebteukEnabled = teacherInfo.aiEnabled;
+  const permissions = teacherInfo.permissions;
+  const myCourses = (courseRes.data ?? []) as MyCourse[];
+  const enrollRows = enrollRes.data;
   const studentsByCourse = new Map<string, Set<string>>();
   for (const r of (enrollRows ?? []) as {
     course_id: string;
@@ -140,46 +158,20 @@ export default async function TeacherHomePage() {
     return { course: c, count, students: roster?.size ?? 0 };
   });
 
-  // Hero — 담당 교과 칩
+  // Hero — 담당 교과 칩 (교과 순서는 subjects.order_index)
+  const allSubjectNames = ((allSubjectsRes.data ?? []) as Array<{ name: string }>).map(
+    (s) => s.name
+  );
   let accessibleSubjects: string[] = [];
   if (isAdmin) {
-    const { data } = await supabase
-      .from("subjects")
-      .select("name, order_index")
-      .order("order_index");
-    accessibleSubjects = ((data ?? []) as Array<{ name: string }>).map(
-      (s) => s.name
-    );
+    accessibleSubjects = allSubjectNames;
   } else {
     const wanted = new Set(permissions.map((p) => p.subject));
-    // 담당 학반과 무관하게 개인 부여된 교과도 히어로 칩에 포함 (RLS 가 본인 행만 반환).
-    const { data: granted } = await supabase
-      .from("teacher_subject_permissions")
-      .select("subject");
-    ((granted ?? []) as Array<{ subject: string }>).forEach((g) =>
-      wanted.add(g.subject)
-    );
-    // 담당 수업 그룹(선택 수업 등)의 교과도 칩에 포함 (RLS 가 자기 그룹만 반환).
-    const { data: groupSubjects } = await supabase
-      .from("study_group_subjects")
-      .select("subject");
-    ((groupSubjects ?? []) as Array<{ subject: string }>).forEach((g) =>
-      wanted.add(g.subject)
-    );
+    grantedSubjects.forEach((s) => wanted.add(s));
+    groupSubjects.forEach((s) => wanted.add(s));
     // 개설 수업(courses) 담당 교과 — 지금은 이쪽이 담당의 정본이다.
-    ((myCourses ?? []) as Array<{ subject: string }>).forEach((c) =>
-      wanted.add(c.subject)
-    );
-    if (wanted.size > 0) {
-      const { data } = await supabase
-        .from("subjects")
-        .select("name, order_index")
-        .in("name", Array.from(wanted))
-        .order("order_index");
-      accessibleSubjects = ((data ?? []) as Array<{ name: string }>).map(
-        (s) => s.name
-      );
-    }
+    myCourses.forEach((c) => wanted.add(c.subject));
+    accessibleSubjects = allSubjectNames.filter((n) => wanted.has(n));
   }
 
   return (

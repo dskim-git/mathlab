@@ -75,7 +75,9 @@ export default function GeneralLayout({
     return () => {
       active = false;
     };
-  }, [pathname, isPublic]);
+    // 게이트 확인은 공개↔보호 경로가 바뀔 때만 한다. 예전엔 pathname 마다 다시 돌아
+    // 메뉴를 누를 때마다 '확인 중'으로 화면을 비우고 페이지를 처음부터 다시 그렸다.
+  }, [isPublic]);
 
   // 공개 경로(가입·로그인) — PageShell 없이 자체 main 그대로.
   if (isPublic) {

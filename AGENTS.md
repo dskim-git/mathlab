@@ -167,7 +167,7 @@ course_students (course_id, student_code, school_year, student_id NULL 허용)
 | # | 위치 | 할 일 |
 |---|---|---|
 | 1 | `components/activities/<교과>/<중단원>/<활동>/<Comp>.tsx` | 활동 컴포넌트 + 하단 `ReflectionForm` |
-| 2 | `components/activities/registry.ts` | `const Comp = dynamic(() => import("./…/Comp"), { loading: ActivityLoading })` + `ACTIVITY_REGISTRY` 에 `slug → 컴포넌트` (**정적 `import` 금지** — /learn 번들에 통째로 실린다) |
+| 2 | `components/activities/registry.ts` | `const Comp = dynamic(() => import("./…/Comp"), { loading: ActivityLoading })` + `REGISTRY` 에 `slug → 컴포넌트` (**정적 `import` 금지** — /learn 번들에 통째로 실린다). 같은 슬러그를 `components/activities/activitySlugs.ts` 에도 추가(빠지면 타입 검사 실패) |
 | 3 | `lib/activities/activityTitles.ts` | `SHORT_ACTIVITY_TITLE` 에 `slug → 짧은 한국어 제목` |
 | 4 | `lib/activities/activityCatalog.ts` | 해당 교과·단원 그룹에 slug 추가(블록 편집기 드롭다운) |
 | 5 | `supabase/migrations/*_activity_overviews_seed_<교과>.sql` | `activity_overviews` upsert(**라이브 실행은 사용자**) |

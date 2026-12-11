@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ActivityRenderer from "@/components/activity-renderer/ActivityRenderer";
-import { ACTIVITY_REGISTRY } from "@/components/activities/registry";
+// 슬러그 확인은 가벼운 목록으로 — registry.ts 를 서버 컴포넌트에서 import 하면
+// 활동 전체가 코드 분할 없이 이 페이지에 실린다(activitySlugs.ts 주석 참고).
+import { isActivitySlug } from "@/components/activities/activitySlugs";
 import { SHORT_ACTIVITY_TITLE } from "@/lib/activities/activityTitles";
 import type { ContentBlock } from "@/lib/activities/activityBlocks";
 
@@ -21,7 +23,7 @@ export default async function PublicActivityPage({ params }: Props) {
   const { slug: parts } = await params;
   // catch-all → ["probability_new", "mini", "galton_board"] 같은 배열을 슬러그로 합침.
   const slug = parts.join("/");
-  if (!ACTIVITY_REGISTRY[slug]) notFound();
+  if (!isActivitySlug(slug)) notFound();
 
   const title = SHORT_ACTIVITY_TITLE[slug] ?? slug;
   // ActivityRenderer 가 기대하는 ContentBlock 모양으로 1개짜리 배열을 만든다.
