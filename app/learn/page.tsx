@@ -10,11 +10,13 @@ import FloatingCalculator from "@/components/learn/FloatingCalculator";
 export default async function LearnPage() {
   const { supabase, user, profile } = await requireUser();
 
-  const subjects = await getAccessibleSubjects(supabase, user, profile);
-  const subjectNames = subjects.map((s) => s.name);
-
-  let units: CurriculumUnit[] = [];
-  if (subjectNames.length > 0) {
+  // 서로 기다릴 필요 없는 조회는 동시에 보낸다(예전엔 하나씩 차례로 기다렸다).
+  //  - 교과 → 그 교과의 단원 (앞의 결과가 필요해 이 둘만 순서대로)
+  //  - 수업 구성 override / 학생 id 는 독립
+  const loadUnits = async () => {
+    const subjects = await getAccessibleSubjects(supabase, user, profile);
+    const subjectNames = subjects.map((s) => s.name);
+    if (subjectNames.length === 0) return { subjects, units: [] as CurriculumUnit[] };
     const { data } = await supabase
       .from("curriculum_units")
       .select(
@@ -23,15 +25,30 @@ export default async function LearnPage() {
       .in("subject", subjectNames)
       .order("depth")
       .order("order_index");
-    units = (data ?? []) as CurriculumUnit[];
-  }
+    return { subjects, units: (data ?? []) as CurriculumUnit[] };
+  };
+  // 학생일 때 students.id 를 미리 해석해 LearnBrowser 로 전달.
+  // 학생만 진척(✓/⭐) 인디케이터를 보고, 교사·관리자는 미리보기 동선이라 노이즈 회피.
+  const loadStudentId = async (): Promise<string | null> => {
+    if (profile.role !== "student") return null;
+    const { data: row } = await supabase
+      .from("students")
+      .select("id")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    return (row as { id: string } | null)?.id ?? null;
+  };
 
-  // 학생 = 자기 학급 담당 교사의 override / 교사 = 본인 override / 그 외 = 빈 맵.
-  // LearnBrowser 가 잎 선택 시 (subject, unit_key) 로 lookup 해 기본 블록 위에 적용한다.
-  const overrideMap = await fetchUserOverrideMap(supabase, {
-    role: profile.role,
-    userId: user.id,
-  });
+  const [{ subjects, units }, overrideMap, studentId] = await Promise.all([
+    loadUnits(),
+    // 학생 = 자기 학급 담당 교사의 override / 교사 = 본인 override / 그 외 = 빈 맵.
+    // LearnBrowser 가 잎 선택 시 (subject, unit_key) 로 lookup 해 기본 블록 위에 적용한다.
+    fetchUserOverrideMap(supabase, {
+      role: profile.role,
+      userId: user.id,
+    }),
+    loadStudentId(),
+  ]);
   const overrideEntries = Array.from(overrideMap.entries()).map(([key, ids]) => ({
     key,
     blockIds: ids,
@@ -51,18 +68,6 @@ export default async function LearnPage() {
   // 관리자에게만 OT 자료 노출. 비관리자에게는 빈 객체로 전달해
   // LearnBrowser 가 OT 버튼·콘텐츠를 모두 숨긴다.
   const otMaterials = isAdmin ? OT_MATERIALS : {};
-
-  // 학생일 때 students.id 를 미리 해석해 LearnBrowser 로 전달.
-  // 학생만 진척(✓/⭐) 인디케이터를 보고, 교사·관리자는 미리보기 동선이라 노이즈 회피.
-  let studentId: string | null = null;
-  if (profile.role === "student") {
-    const { data: row } = await supabase
-      .from("students")
-      .select("id")
-      .eq("profile_id", user.id)
-      .maybeSingle();
-    studentId = (row as { id: string } | null)?.id ?? null;
-  }
 
   return (
     <main className="min-h-screen px-6 py-10">
