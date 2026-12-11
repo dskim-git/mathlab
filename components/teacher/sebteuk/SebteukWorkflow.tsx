@@ -11,6 +11,8 @@ import {
   SEBTEUK_MODELS,
   DEFAULT_SEBTEUK_MODEL,
 } from "@/lib/ai/sebteukPrompt";
+import { BYTES_PER_CHAR, LOWER_RATIO } from "@/lib/ai/sebteukLength";
+import { combinedFor, combinedHostOf } from "@/lib/ai/sebteukCombined";
 import { SEMESTER_LABEL, type Semester } from "@/lib/settings/semester";
 
 type StudentLite = {
@@ -21,6 +23,17 @@ type StudentLite = {
   student_login_id: string;
   profile_id: string;
   profiles: { name: string | null } | null;
+};
+
+// /api/teacher/sebteuk/generate 가 돌려주는 분량 결과(+ 어느 본문에 대한 것인지)
+type GenLength = {
+  text: string;
+  target: number;
+  lower: number;
+  bytes: number;
+  revisions: number;
+  removedSentences: number;
+  overLimit: boolean;
 };
 
 const STUDENT_COLUMNS =
@@ -43,6 +56,87 @@ type RecordRow = {
   reflection_data: Record<string, unknown> | null;
   activities: { title: string | null } | null;
 };
+
+type LegacyReflectionRow = {
+  id: string;
+  source_subject: string | null;
+  subject: string | null;
+  activity_label: string;
+  payload: Record<string, unknown>;
+  legacy_created_at: string | null;
+};
+type SurveyResponseRow = {
+  id: string;
+  subject: string | null;
+  answers: Record<string, string>;
+  legacy_created_at: string | null;
+  surveys: { title: string | null; kind: string | null } | null;
+};
+
+// 합산 세특(공통수학1·2 등) — 앞 과목에서 작성해 둔 초안(작성 교사가 달라도 보인다)
+type PartnerDraft = {
+  id: string;
+  body: string;
+  status: string;
+  semester: number | null;
+  updated_at: string;
+  finalized_at: string | null;
+  teacher_name: string | null;
+};
+type PartnerData = {
+  records: RecordRow[];
+  markedIds: string[];
+  legacy: LegacyReflectionRow[];
+  surveys: SurveyResponseRow[];
+  drafts: PartnerDraft[];
+};
+
+// 앞 과목 기록은 RLS 상 그 과목 담당 교사에게만 보이므로 서버 API 로 받는다
+// (app/api/teacher/sebteuk/combined-records — 이 수업 담당·수강생인지 확인 후 반환).
+async function fetchPartnerData(
+  courseId: string,
+  studentId: string
+): Promise<{ ok: true; data: PartnerData } | { ok: false; error: string }> {
+  try {
+    const res = await fetch("/api/teacher/sebteuk/combined-records", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ courseId, studentId }),
+    });
+    const json = (await res.json()) as Partial<PartnerData> & {
+      ok?: boolean;
+      error?: string;
+    };
+    if (!res.ok || !json.ok) {
+      return { ok: false, error: json.error ?? `요청 실패 (${res.status})` };
+    }
+    return {
+      ok: true,
+      data: {
+        records: json.records ?? [],
+        markedIds: json.markedIds ?? [],
+        legacy: json.legacy ?? [],
+        surveys: json.surveys ?? [],
+        drafts: json.drafts ?? [],
+      },
+    };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** 과목 묶음마다: 학생이 별표한 것이 있으면 그것만, 없으면 전부 기본 선택 */
+function defaultRecordSelection(
+  groups: RecordRow[][],
+  marked: Set<string>
+): Set<string> {
+  const out = new Set<string>();
+  for (const g of groups) {
+    const starred = g.filter((r) => marked.has(r.id));
+    for (const r of starred.length > 0 ? starred : g) out.add(r.id);
+  }
+  return out;
+}
 
 type DraftRow = {
   id: string;
@@ -106,6 +200,18 @@ export function SebteukWorkflow({
   const selSemester = (selCourse?.semester ?? currentSemester) as Semester;
   const selSubject = selCourse?.subject ?? "";
 
+  // 합산 세특 — 이 수업이 host 과목(예: 공통수학2)이면 앞 과목(공통수학1) 기록을 합친다.
+  // combinedHost: 이 수업이 앞 과목(공통수학1)일 때, 합산 세특을 쓰는 과목 이름(안내용).
+  const combined = combinedFor(selSubject);
+  const combinedHost = combinedHostOf(selSubject);
+  const [combineOn, setCombineOn] = useState(true);
+  const combining = combined !== null && combineOn;
+  const [partnerDrafts, setPartnerDrafts] = useState<PartnerDraft[]>([]);
+  const [selectedPartnerDraftIds, setSelectedPartnerDraftIds] = useState<
+    Set<string>
+  >(new Set());
+  const [partnerError, setPartnerError] = useState("");
+
   // 학생 선택
   const [students, setStudents] = useState<StudentLite[]>([]);
   const [selStudentId, setSelStudentId] = useState<string>("");
@@ -127,6 +233,8 @@ export function SebteukWorkflow({
   const [targetBytes, setTargetBytes] = useState<number>(1500);
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState("");
+  // 마지막 AI 생성의 분량 결과 — 본문이 그 생성 결과 그대로일 때만 보여 준다.
+  const [genLength, setGenLength] = useState<GenLength | null>(null);
 
   // 초안 body (편집 가능)
   const [body, setBody] = useState("");
@@ -148,21 +256,6 @@ export function SebteukWorkflow({
 
   // 옛 앱(Streamlit) 이식 데이터 — AI 입력에 합산할지 토글.
   // subject 가 NULL 이면 '교과 무관' 자료 — 목록에는 보이되 기본 선택은 하지 않는다.
-  type LegacyReflectionRow = {
-    id: string;
-    source_subject: string | null;
-    subject: string | null;
-    activity_label: string;
-    payload: Record<string, unknown>;
-    legacy_created_at: string | null;
-  };
-  type SurveyResponseRow = {
-    id: string;
-    subject: string | null;
-    answers: Record<string, string>;
-    legacy_created_at: string | null;
-    surveys: { title: string | null; kind: string | null } | null;
-  };
   const [legacyRecords, setLegacyRecords] = useState<LegacyReflectionRow[]>([]);
   const [surveyRecords, setSurveyRecords] = useState<SurveyResponseRow[]>([]);
   // 옛 성찰·설문도 개별 선택 (records 와 동일 패턴). 학생 선택 시 default 모두 선택.
@@ -257,6 +350,9 @@ export function SebteukWorkflow({
       setSurveyRecords([]);
       setSelectedLegacyIds(new Set());
       setSelectedSurveyIds(new Set());
+      setPartnerDrafts([]);
+      setSelectedPartnerDraftIds(new Set());
+      setPartnerError("");
       return;
     }
     setRecordsLoading(true);
@@ -264,7 +360,7 @@ export function SebteukWorkflow({
     // 이 초안에 섞이지 않게 하는 핵심 지점.
     // 옛 성찰·설문은 subject 가 NULL 인 '교과 무관' 자료가 있을 수 있어 함께 통과시키되,
     // 아래에서 기본 선택은 하지 않는다.
-    const [recRes, prioRes, draftRes, noteRes, legacyRes, surveyRes] = await Promise.all([
+    const [recRes, prioRes, draftRes, noteRes, legacyRes, surveyRes, partnerRes] = await Promise.all([
       supabase
         .from("activity_responses")
         .select(
@@ -319,44 +415,80 @@ export function SebteukWorkflow({
         .eq("semester", selSemester)
         .or(`subject.eq."${selSubject}",subject.is.null`)
         .order("created_at", { ascending: false }),
+      // 합산 세특이면 앞 과목 기록(같은 학년도) — 서버가 권한 확인 후 반환
+      combining && selCourseId
+        ? fetchPartnerData(selCourseId, selStudentId)
+        : Promise.resolve(null),
     ]);
 
-    const recordRows = (recRes.data ?? []) as unknown as RecordRow[];
+    const partner = partnerRes && partnerRes.ok ? partnerRes.data : null;
+    setPartnerError(partnerRes && !partnerRes.ok ? partnerRes.error : "");
+    const partnerSubject = combining && combined ? combined.partner : null;
+
+    const mainRows = (recRes.data ?? []) as unknown as RecordRow[];
+    const partnerRows = partner?.records ?? [];
+    const recordRows = [...mainRows, ...partnerRows];
     setRecords(recordRows);
-    const marked = new Set<string>(
-      ((prioRes.data ?? []) as { activity_response_id: string }[]).map(
+    const marked = new Set<string>([
+      ...((prioRes.data ?? []) as { activity_response_id: string }[]).map(
         (r) => r.activity_response_id
+      ),
+      ...(partner?.markedIds ?? []),
+    ]);
+    setMarkedIds(marked);
+    // 기본 선택: 과목마다 별표 표시된 것(별표가 없으면 그 과목 전체).
+    // 합산이면 한 과목에만 별표가 있어도 다른 과목 기록이 빠지지 않는다.
+    setSelectedIds(
+      defaultRecordSelection(
+        partnerRows.length > 0 ? [mainRows, partnerRows] : [mainRows],
+        marked
       )
     );
-    setMarkedIds(marked);
-    // 기본 선택: 별표 표시된 것 + (별표 없으면 전체)
-    setSelectedIds(
-      marked.size > 0
-        ? new Set(marked)
-        : new Set(recordRows.map((r) => r.id))
-    );
     setDrafts((draftRes.data ?? []) as DraftRow[]);
+    // 앞 과목 초안 — 기본으로 가장 최근 확정본(없으면 가장 최근 초안) 하나만 참고 자료로.
+    const pDrafts = partner?.drafts ?? [];
+    setPartnerDrafts(pDrafts);
+    const firstPick =
+      pDrafts.find((d) => d.status === "finalized") ?? pDrafts[0] ?? null;
+    setSelectedPartnerDraftIds(new Set(firstPick ? [firstPick.id] : []));
     const noteRow = noteRes.data as { note: string } | null;
     const initialNote = noteRow?.note ?? "";
     setNoteText(initialNote);
     setNoteOriginal(initialNote);
     setNoteSaved(false);
     setNoteError("");
-    const lRows = (legacyRes.data ?? []) as LegacyReflectionRow[];
-    const sRows = (surveyRes.data ?? []) as unknown as SurveyResponseRow[];
+    const lRows = [
+      ...((legacyRes.data ?? []) as LegacyReflectionRow[]),
+      ...(partner?.legacy ?? []),
+    ];
+    const sRows = [
+      ...((surveyRes.data ?? []) as unknown as SurveyResponseRow[]),
+      ...(partner?.surveys ?? []),
+    ];
     setLegacyRecords(lRows);
     setSurveyRecords(sRows);
-    // 이 교과의 기록만 기본 선택 — 교과 무관(NULL) 자료는 교사가 직접 체크.
+    // 이 교과(합산이면 앞 과목 포함)의 기록만 기본 선택 — 교과 무관(NULL) 자료는 교사가 직접 체크.
+    const inScope = (s: string | null) =>
+      s !== null && (s === selSubject || s === partnerSubject);
     setSelectedLegacyIds(
-      new Set(lRows.filter((r) => r.subject === selSubject).map((r) => r.id))
+      new Set(lRows.filter((r) => inScope(r.subject)).map((r) => r.id))
     );
     setSelectedSurveyIds(
-      new Set(sRows.filter((r) => r.subject === selSubject).map((r) => r.id))
+      new Set(sRows.filter((r) => inScope(r.subject)).map((r) => r.id))
     );
     setRecordsLoading(false);
     setSavedDraftId(null);
     setSaveOk(false);
-  }, [selStudentId, selYear, selSemester, selSubject, teacherProfileId]);
+  }, [
+    selStudentId,
+    selYear,
+    selSemester,
+    selSubject,
+    teacherProfileId,
+    selCourseId,
+    combining,
+    combined,
+  ]);
 
   useEffect(() => {
     loadStudentData();
@@ -373,7 +505,9 @@ export function SebteukWorkflow({
       const refl = extractAllReflections(r.reflection_data) || "(성찰 없음)";
       const ov = r.activity_slug ? overviews[r.activity_slug] : "";
       const ovLine = ov ? `\n  활동 개요: ${ov}` : "";
-      return `${prefix} 활동: ${title}${ovLine}\n  성찰:\n${refl.split("\n").map((l) => `    ${l}`).join("\n")}`;
+      // 합산 세특이면 어느 과목 활동인지 함께 알려 준다.
+      const subjTag = combining && r.subject ? ` [${r.subject}]` : "";
+      return `${prefix} 활동: ${title}${subjTag}${ovLine}\n  성찰:\n${refl.split("\n").map((l) => `    ${l}`).join("\n")}`;
     };
     const blocks: string[] = [];
     if (marked.length > 0) {
@@ -429,8 +563,22 @@ export function SebteukWorkflow({
         .join("\n\n");
       blocks.push("## 사전/사후 설문 응답 — 학습 인식·태도\n" + lines);
     }
+    // 합산 세특 — 앞 과목에서 작성해 둔 세특 초안(교사가 고른 것만)
+    const chosenPartnerDrafts = combining
+      ? partnerDrafts.filter((d) => selectedPartnerDraftIds.has(d.id))
+      : [];
+    if (combined && chosenPartnerDrafts.length > 0) {
+      blocks.push(
+        `## 앞 과목 세특 초안 — ${combined.partner}에서 교사가 작성·검토한 참고 자료\n` +
+          chosenPartnerDrafts.map((d) => `· ${d.body.trim()}`).join("\n\n")
+      );
+    }
     return blocks.join("\n\n");
   }, [
+    combining,
+    combined,
+    partnerDrafts,
+    selectedPartnerDraftIds,
     records,
     markedIds,
     selectedIds,
@@ -502,18 +650,23 @@ export function SebteukWorkflow({
           model,
           // 프롬프트의 "과목:" 줄 — 선택한 교과를 그대로 넘긴다(기존엔 '수학' 고정).
           subject: selSubject,
+          // 합산 세특이면 앞 과목 이름 — 서버가 설정표와 대조해 합산 지시를 붙인다.
+          combinedWith: combining && combined ? combined.partner : undefined,
         }),
       });
       const data = (await res.json()) as {
         ok?: boolean;
         text?: string;
         error?: string;
+        length?: Omit<GenLength, "text">;
       };
       if (!res.ok || !data.ok) {
         setGenError(data.error ?? `요청 실패 (${res.status})`);
         return;
       }
-      setBody(data.text ?? "");
+      const text = data.text ?? "";
+      setBody(text);
+      setGenLength(data.length ? { ...data.length, text } : null);
     } catch (e) {
       setGenError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -613,6 +766,11 @@ export function SebteukWorkflow({
             onChange={(e) => {
               setSelCourseId(e.target.value);
               setSelStudentId("");
+              // 합산 세특 과목이면 합산 모드를 켜고 목표 분량을 합산 상한으로 맞춘다.
+              const next = courses.find((c) => c.id === e.target.value);
+              const nextCombined = combinedFor(next?.subject);
+              setCombineOn(true);
+              if (nextCombined) setTargetBytes(nextCombined.maxBytes);
             }}
             disabled={courses.length === 0}
             className="mt-1 w-full rounded border border-white/10 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:ring-2 focus:ring-cyan-300/40 disabled:opacity-60 [color-scheme:dark]"
@@ -634,6 +792,37 @@ export function SebteukWorkflow({
               {selCourse.school_year}학년도 {SEMESTER_LABEL[selSemester]} ·{" "}
               <span className={accentText}>{selCourse.subject}</span> · 수강생{" "}
               {students.length}명
+            </p>
+          ) : null}
+          {combined ? (
+            <div className="mt-3 rounded-lg border border-emerald-300/30 bg-emerald-300/[0.06] p-3">
+              <label className="flex cursor-pointer items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={combineOn}
+                  onChange={(e) => setCombineOn(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span className="text-xs text-slate-200">
+                  <span className="font-semibold text-emerald-200">
+                    {combined.label} 합산 세특으로 작성
+                  </span>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    {combined.partner}·{selSubject}는 두 과목을 합쳐 세특 한 편
+                    (500자, {combined.maxBytes}바이트 이내)으로 기재합니다. 켜 두면
+                    같은 학년도 {combined.partner} 기록과 그때 써 둔 초안을 함께
+                    불러옵니다. {combined.partner} 수업을 다른 선생님이 맡았어도
+                    불러올 수 있습니다. 초안은 이 수업({selSubject})에 저장됩니다.
+                  </span>
+                </span>
+              </label>
+            </div>
+          ) : combinedHost ? (
+            <p className="mt-3 rounded-lg border border-amber-300/30 bg-amber-300/[0.06] p-3 text-[11px] text-amber-100">
+              {selSubject}·{combinedHost}는 두 과목을 합쳐 세특 한 편으로
+              기재합니다. 최종 세특은 {combinedHost} 수업에서 합산 모드로
+              작성하세요. 여기서 저장한 초안은 그때 참고 자료로 불러올 수
+              있습니다.
             </p>
           ) : null}
         </div>
@@ -714,7 +903,8 @@ export function SebteukWorkflow({
         <section className="rounded-2xl border border-white/10 bg-slate-900/40 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold">
-              3. {selStudent.profiles?.name ?? ""}의 {selSubject} 활동/성찰 (
+              3. {selStudent.profiles?.name ?? ""}의{" "}
+              {combining && combined ? combined.label : selSubject} 활동/성찰 (
               {records.length}건)
               {recordsLoading ? <span className="ml-2 text-xs text-slate-400">로딩 중...</span> : null}
             </h2>
@@ -723,10 +913,29 @@ export function SebteukWorkflow({
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            {selYear}학년도 {SEMESTER_LABEL[selSemester]} · {selSubject} 범위입니다.
-            ★ = 학생이 생기부 후보로 체크한 항목 (기본 선택). 체크박스로 AI에
-            보낼 성찰을 직접 고르세요.
+            {combining && combined
+              ? selYear +
+                "학년도 " +
+                combined.partner +
+                " + " +
+                SEMESTER_LABEL[selSemester] +
+                " " +
+                selSubject +
+                " 범위입니다(과목 이름표로 구분)."
+              : selYear +
+                "학년도 " +
+                SEMESTER_LABEL[selSemester] +
+                " · " +
+                selSubject +
+                " 범위입니다."}{" "}
+            ★ = 학생이 생기부 후보로 체크한 항목 (과목마다 별표가 있으면 별표만,
+            없으면 전체가 기본 선택). 체크박스로 AI에 보낼 성찰을 직접 고르세요.
           </p>
+          {partnerError ? (
+            <Alert tone="error" className="mt-3">
+              {combined?.partner} 기록을 불러오지 못했습니다: {partnerError}
+            </Alert>
+          ) : null}
 
           {records.length > 0 ? (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -1009,6 +1218,92 @@ export function SebteukWorkflow({
         </section>
       ) : null}
 
+      {/* 3-3. 합산 세특 — 앞 과목에서 써 둔 초안(참고 자료로 AI 입력에 포함할지 선택) */}
+      {selStudent && combining && combined && partnerDrafts.length > 0 ? (
+        <section className="rounded-2xl border border-emerald-300/25 bg-emerald-300/[0.04] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold">
+              3-3. {combined.partner} 세특 초안 ({partnerDrafts.length}건)
+            </h2>
+            <span className="text-xs text-slate-400">
+              선택:{" "}
+              <span className="text-emerald-200">
+                {selectedPartnerDraftIds.size}
+              </span>
+              건
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">
+            {combined.partner} 때 작성해 둔 초안입니다. 체크한 초안은 참고 자료로 AI
+            입력에 포함되어, 그 내용을 살려 두 과목을 아우르는 한 편으로 다시
+            씁니다. 기본으로 가장 최근 확정본(없으면 가장 최근 초안) 하나가
+            선택됩니다.
+          </p>
+          <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
+            {partnerDrafts.map((d) => {
+              const selected = selectedPartnerDraftIds.has(d.id);
+              return (
+                <li
+                  key={d.id}
+                  className={
+                    "rounded-lg border bg-slate-950/60 p-3 transition " +
+                    (selected
+                      ? "border-emerald-300/40"
+                      : "border-white/5 opacity-70")
+                  }
+                >
+                  <label className="flex cursor-pointer items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() =>
+                        setSelectedPartnerDraftIds((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(d.id)) next.delete(d.id);
+                          else next.add(d.id);
+                          return next;
+                        })
+                      }
+                      className="mt-1 h-4 w-4 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span
+                          className={
+                            d.status === "finalized"
+                              ? "rounded bg-emerald-400/15 px-1.5 py-0.5 font-semibold text-emerald-200"
+                              : "rounded bg-slate-700/60 px-1.5 py-0.5 font-semibold text-slate-300"
+                          }
+                        >
+                          {d.status === "finalized" ? "확정" : "초안"}
+                        </span>
+                        {d.semester ? (
+                          <span className="text-slate-400">{d.semester}학기</span>
+                        ) : null}
+                        {d.teacher_name ? (
+                          <span className="text-slate-400">
+                            작성 {d.teacher_name}
+                          </span>
+                        ) : null}
+                        <span className="text-slate-500">
+                          {formatDateTime(d.updated_at)}
+                        </span>
+                        <span className="text-slate-500">
+                          {new Blob([d.body]).size}바이트
+                        </span>
+                      </div>
+                      <p className="mt-2 whitespace-pre-wrap text-xs text-slate-300">
+                        {d.body}
+                      </p>
+                    </div>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       {/* 생성 컨트롤 */}
       {selStudent ? (
         <section className="rounded-2xl border border-white/10 bg-slate-900/40 p-5 sm:p-6">
@@ -1043,7 +1338,8 @@ export function SebteukWorkflow({
             </div>
             <div>
               <label htmlFor="sel-bytes" className="text-xs font-semibold text-slate-300">
-                목표 분량 ({targetBytes} 바이트 ≈ 한글 {Math.round(targetBytes / 3)}자)
+                목표 분량 ({Math.ceil(targetBytes * LOWER_RATIO)}~{targetBytes}{" "}
+                바이트 ≈ 공백 포함 {Math.round(targetBytes / BYTES_PER_CHAR)}자 이하)
               </label>
               <input
                 id="sel-bytes"
@@ -1055,6 +1351,19 @@ export function SebteukWorkflow({
                 onChange={(e) => setTargetBytes(Number(e.target.value))}
                 className="mt-1 w-full"
               />
+              {combining && combined ? (
+                <p
+                  className={
+                    "mt-1 text-[11px] " +
+                    (targetBytes > combined.maxBytes
+                      ? "text-amber-200"
+                      : "text-slate-400")
+                  }
+                >
+                  {combined.label} 합산 한도: {combined.maxBytes}바이트(500자)
+                  {targetBytes > combined.maxBytes ? " — 한도를 넘는 목표입니다." : ""}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -1100,6 +1409,9 @@ export function SebteukWorkflow({
           />
           <div className="mt-2 text-[11px] text-slate-400">
             현재 바이트: {new Blob([body]).size}
+            {genLength && genLength.text === body ? (
+              <GenLengthNote info={genLength} />
+            ) : null}
             {savedDraftId ? (
               <span className="ml-2 text-emerald-300">
                 (기존 초안 #{savedDraftId.slice(0, 6)} 수정 중)
@@ -1184,5 +1496,26 @@ export function SebteukWorkflow({
         </section>
       ) : null}
     </div>
+  );
+}
+
+// AI 생성 직후 분량 결과 한 줄 — 목표 대비 %, 고쳐 쓴 횟수, 끝 문장 덜어냄 여부.
+function GenLengthNote({ info }: { info: GenLength }) {
+  const pct = Math.round((info.bytes / info.target) * 100);
+  const inRange = info.bytes >= info.lower && info.bytes <= info.target;
+  const tone = info.overLimit
+    ? "text-rose-300"
+    : inRange
+      ? "text-emerald-300"
+      : "text-amber-200";
+  return (
+    <span className={"ml-2 " + tone}>
+      · 목표 {info.target}바이트의 {pct}%
+      {info.revisions > 0 ? ` (분량 맞춰 고쳐 쓰기 ${info.revisions}회)` : ""}
+      {info.removedSentences > 0
+        ? ` · 목표를 넘어 끝 문장 ${info.removedSentences}개를 덜어냈습니다. 마무리 문장을 확인하세요.`
+        : ""}
+      {info.overLimit ? " · 목표를 넘었습니다. 직접 줄여 주세요." : ""}
+    </span>
   );
 }

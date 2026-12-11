@@ -1,15 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { SEBTEUK_MODELS } from "./sebteukPrompt";
+import { SEBTEUK_MODELS, normalizeSebteukModelIds } from "./sebteukPrompt";
 
 const KEY = "ai_sebteuk_enabled_models";
 const DEFAULT_VALUE = SEBTEUK_MODELS.map((m) => m.id).join(",");
 
 function parseList(raw: string | null | undefined): string[] {
   if (!raw) return SEBTEUK_MODELS.map((m) => m.id);
-  return raw
-    .split(",")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
+  return normalizeSebteukModelIds(
+    raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0)
+  );
 }
 
 /**
@@ -76,6 +78,6 @@ export async function getEnabledSebteukModelsForTeacher(
   const teacherAllowed = row?.allowed_sebteuk_models;
 
   if (teacherAllowed == null) return globalEnabled; // NULL → 글로벌 그대로
-  const allowed = new Set(teacherAllowed);
+  const allowed = new Set(normalizeSebteukModelIds(teacherAllowed));
   return globalEnabled.filter((m) => allowed.has(m));
 }
