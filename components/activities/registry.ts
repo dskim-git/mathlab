@@ -1,313 +1,320 @@
+// 활동 컴포넌트는 next/dynamic 으로 지연 로딩한다(2026-12).
+// 예전엔 243개를 정적으로 import 해 /learn 첫 진입에 8.7MB 청크 하나를 통째로 받았다
+// (교과 학습 화면 3~5초 지연의 원인). 이제 화면에 실제로 나오는 활동의 코드만 그때 받는다.
+// 새 활동을 추가할 때도 같은 꼴로 한 줄 쓴다:
+//   const Foo = dynamic(() => import("./<교과>/<중단원>/<활동>/Foo"), { loading: ActivityLoading });
 import type { ComponentType } from "react";
+import dynamic from "next/dynamic";
+import ActivityLoading from "./ActivityLoading";
 
 // ─── 공통수학 ──────────────────────────────────────────────
 // [1] 다항식 — (1) 다항식의 연산
-import PolySortGame from "./common/1-1-polynomials/poly-sort-game/PolySortGame";
-import PolyAddSubGame from "./common/1-1-polynomials/poly-add-sub-game/PolyAddSubGame";
-import PolyMulExpand from "./common/1-1-polynomials/poly-mul-expand/PolyMulExpand";
-import GelosiaMul from "./common/1-1-polynomials/gelosia-mul/GelosiaMul";
-import AlgebraTileFormulas from "./common/1-1-polynomials/algebra-tile-formulas/AlgebraTileFormulas";
-import SyntheticDivPrinciple from "./common/1-1-polynomials/synthetic-div-principle/SyntheticDivPrinciple";
-import RemainderSameExpressions from "./common/1-1-polynomials/remainder-same-expressions/RemainderSameExpressions";
-import SyntheticDivSpreadsheet from "./common/1-1-polynomials/synthetic-div-spreadsheet/SyntheticDivSpreadsheet";
-import GelosiaDiv from "./common/1-1-polynomials/gelosia-div/GelosiaDiv";
+const PolySortGame = dynamic(() => import("./common/1-1-polynomials/poly-sort-game/PolySortGame"), { loading: ActivityLoading });
+const PolyAddSubGame = dynamic(() => import("./common/1-1-polynomials/poly-add-sub-game/PolyAddSubGame"), { loading: ActivityLoading });
+const PolyMulExpand = dynamic(() => import("./common/1-1-polynomials/poly-mul-expand/PolyMulExpand"), { loading: ActivityLoading });
+const GelosiaMul = dynamic(() => import("./common/1-1-polynomials/gelosia-mul/GelosiaMul"), { loading: ActivityLoading });
+const AlgebraTileFormulas = dynamic(() => import("./common/1-1-polynomials/algebra-tile-formulas/AlgebraTileFormulas"), { loading: ActivityLoading });
+const SyntheticDivPrinciple = dynamic(() => import("./common/1-1-polynomials/synthetic-div-principle/SyntheticDivPrinciple"), { loading: ActivityLoading });
+const RemainderSameExpressions = dynamic(() => import("./common/1-1-polynomials/remainder-same-expressions/RemainderSameExpressions"), { loading: ActivityLoading });
+const SyntheticDivSpreadsheet = dynamic(() => import("./common/1-1-polynomials/synthetic-div-spreadsheet/SyntheticDivSpreadsheet"), { loading: ActivityLoading });
+const GelosiaDiv = dynamic(() => import("./common/1-1-polynomials/gelosia-div/GelosiaDiv"), { loading: ActivityLoading });
 // [1] 다항식 — (2) 나머지정리와 인수분해
-import IdentityGame from "./common/1-2-remainder-factorize/identity-game/IdentityGame";
-import UndefinedCoefficients from "./common/1-2-remainder-factorize/undefined-coefficients/UndefinedCoefficients";
-import PowerRemainderBooster from "./common/1-2-remainder-factorize/power-remainder-booster/PowerRemainderBooster";
-import FactorCandidateRadar from "./common/1-2-remainder-factorize/factor-candidate-radar/FactorCandidateRadar";
-import PrimeCompositeLock from "./common/1-2-remainder-factorize/prime-composite-lock/PrimeCompositeLock";
-import FactorPathfinderArcade from "./common/1-2-remainder-factorize/factor-pathfinder-arcade/FactorPathfinderArcade";
+const IdentityGame = dynamic(() => import("./common/1-2-remainder-factorize/identity-game/IdentityGame"), { loading: ActivityLoading });
+const UndefinedCoefficients = dynamic(() => import("./common/1-2-remainder-factorize/undefined-coefficients/UndefinedCoefficients"), { loading: ActivityLoading });
+const PowerRemainderBooster = dynamic(() => import("./common/1-2-remainder-factorize/power-remainder-booster/PowerRemainderBooster"), { loading: ActivityLoading });
+const FactorCandidateRadar = dynamic(() => import("./common/1-2-remainder-factorize/factor-candidate-radar/FactorCandidateRadar"), { loading: ActivityLoading });
+const PrimeCompositeLock = dynamic(() => import("./common/1-2-remainder-factorize/prime-composite-lock/PrimeCompositeLock"), { loading: ActivityLoading });
+const FactorPathfinderArcade = dynamic(() => import("./common/1-2-remainder-factorize/factor-pathfinder-arcade/FactorPathfinderArcade"), { loading: ActivityLoading });
 // [2] 방정식과 부등식 — (1) 복소수와 이차방정식
-import ComplexNumberTerms from "./common/2-1-complex-numbers/complex-number-terms/ComplexNumberTerms";
-import ComplexArithmeticGame from "./common/2-1-complex-numbers/complex-arithmetic-game/ComplexArithmeticGame";
-import ImaginaryUnitCycle from "./common/2-1-complex-numbers/imaginary-unit-cycle/ImaginaryUnitCycle";
-import NegativeSqrtTrap from "./common/2-1-complex-numbers/negative-sqrt-trap/NegativeSqrtTrap";
-import ConjugateRootsExplorer from "./common/2-1-complex-numbers/conjugate-roots-explorer/ConjugateRootsExplorer";
-import VietaRootsGame from "./common/2-1-complex-numbers/vieta-roots-game/VietaRootsGame";
+const ComplexNumberTerms = dynamic(() => import("./common/2-1-complex-numbers/complex-number-terms/ComplexNumberTerms"), { loading: ActivityLoading });
+const ComplexArithmeticGame = dynamic(() => import("./common/2-1-complex-numbers/complex-arithmetic-game/ComplexArithmeticGame"), { loading: ActivityLoading });
+const ImaginaryUnitCycle = dynamic(() => import("./common/2-1-complex-numbers/imaginary-unit-cycle/ImaginaryUnitCycle"), { loading: ActivityLoading });
+const NegativeSqrtTrap = dynamic(() => import("./common/2-1-complex-numbers/negative-sqrt-trap/NegativeSqrtTrap"), { loading: ActivityLoading });
+const ConjugateRootsExplorer = dynamic(() => import("./common/2-1-complex-numbers/conjugate-roots-explorer/ConjugateRootsExplorer"), { loading: ActivityLoading });
+const VietaRootsGame = dynamic(() => import("./common/2-1-complex-numbers/vieta-roots-game/VietaRootsGame"), { loading: ActivityLoading });
 // [2] 방정식과 부등식 — (2) 이차방정식과 이차함수
-import QuadFuncEquationExplorer from "./common/2-2-quadratic-function/quad-func-equation-explorer/QuadFuncEquationExplorer";
-import QuadLinePositionExplorer from "./common/2-2-quadratic-function/quad-line-position-explorer/QuadLinePositionExplorer";
-import QuadMaxminExplorer from "./common/2-2-quadratic-function/quad-maxmin-explorer/QuadMaxminExplorer";
-import QuadMaxminReallife from "./common/2-2-quadratic-function/quad-maxmin-reallife/QuadMaxminReallife";
-import QuadBridgeCurveFit from "./common/2-2-quadratic-function/quad-bridge-curve-fit/QuadBridgeCurveFit";
+const QuadFuncEquationExplorer = dynamic(() => import("./common/2-2-quadratic-function/quad-func-equation-explorer/QuadFuncEquationExplorer"), { loading: ActivityLoading });
+const QuadLinePositionExplorer = dynamic(() => import("./common/2-2-quadratic-function/quad-line-position-explorer/QuadLinePositionExplorer"), { loading: ActivityLoading });
+const QuadMaxminExplorer = dynamic(() => import("./common/2-2-quadratic-function/quad-maxmin-explorer/QuadMaxminExplorer"), { loading: ActivityLoading });
+const QuadMaxminReallife = dynamic(() => import("./common/2-2-quadratic-function/quad-maxmin-reallife/QuadMaxminReallife"), { loading: ActivityLoading });
+const QuadBridgeCurveFit = dynamic(() => import("./common/2-2-quadratic-function/quad-bridge-curve-fit/QuadBridgeCurveFit"), { loading: ActivityLoading });
 // [2] 방정식과 부등식 — (3) 여러 가지 방정식과 부등식
-import CubicQuarticEquationExplorer from "./common/2-3-equation-inequality/cubic-quartic-equation-explorer/CubicQuarticEquationExplorer";
-import EquationHistoryFlash from "./common/2-3-equation-inequality/equation-history-flash/EquationHistoryFlash";
-import OmegaLawExplorer from "./common/2-3-equation-inequality/omega-law-explorer/OmegaLawExplorer";
-import BabylonianCubicSolver from "./common/2-3-equation-inequality/babylonian-cubic-solver/BabylonianCubicSolver";
-import SimultaneousQuadraticQuiz from "./common/2-3-equation-inequality/simultaneous-quadratic-quiz/SimultaneousQuadraticQuiz";
-import LinearIneqSystemExplorer from "./common/2-3-equation-inequality/linear-ineq-system-explorer/LinearIneqSystemExplorer";
-import AbsValueIneqExplorer from "./common/2-3-equation-inequality/abs-value-ineq-explorer/AbsValueIneqExplorer";
-import QuadIneqGraphExplorer from "./common/2-3-equation-inequality/quad-ineq-graph-explorer/QuadIneqGraphExplorer";
-import QuadIneqMaxminReallife from "./common/2-3-equation-inequality/quad-ineq-maxmin-reallife/QuadIneqMaxminReallife";
+const CubicQuarticEquationExplorer = dynamic(() => import("./common/2-3-equation-inequality/cubic-quartic-equation-explorer/CubicQuarticEquationExplorer"), { loading: ActivityLoading });
+const EquationHistoryFlash = dynamic(() => import("./common/2-3-equation-inequality/equation-history-flash/EquationHistoryFlash"), { loading: ActivityLoading });
+const OmegaLawExplorer = dynamic(() => import("./common/2-3-equation-inequality/omega-law-explorer/OmegaLawExplorer"), { loading: ActivityLoading });
+const BabylonianCubicSolver = dynamic(() => import("./common/2-3-equation-inequality/babylonian-cubic-solver/BabylonianCubicSolver"), { loading: ActivityLoading });
+const SimultaneousQuadraticQuiz = dynamic(() => import("./common/2-3-equation-inequality/simultaneous-quadratic-quiz/SimultaneousQuadraticQuiz"), { loading: ActivityLoading });
+const LinearIneqSystemExplorer = dynamic(() => import("./common/2-3-equation-inequality/linear-ineq-system-explorer/LinearIneqSystemExplorer"), { loading: ActivityLoading });
+const AbsValueIneqExplorer = dynamic(() => import("./common/2-3-equation-inequality/abs-value-ineq-explorer/AbsValueIneqExplorer"), { loading: ActivityLoading });
+const QuadIneqGraphExplorer = dynamic(() => import("./common/2-3-equation-inequality/quad-ineq-graph-explorer/QuadIneqGraphExplorer"), { loading: ActivityLoading });
+const QuadIneqMaxminReallife = dynamic(() => import("./common/2-3-equation-inequality/quad-ineq-maxmin-reallife/QuadIneqMaxminReallife"), { loading: ActivityLoading });
 // [3] 경우의 수 — (1) 경우의 수
-import DiceCountingExplorer from "./common/3-1-counting/dice-counting-explorer/DiceCountingExplorer";
-import AdditionMultiplicationRule from "./common/3-1-counting/addition-multiplication-rule/AdditionMultiplicationRule";
-import PermutationReallifeExplorer from "./common/3-1-counting/permutation-reallife-explorer/PermutationReallifeExplorer";
-import PermutationIdentityExplorer from "./common/3-1-counting/permutation-identity-explorer/PermutationIdentityExplorer";
-import CombinationReallifeExplorer from "./common/3-1-counting/combination-reallife-explorer/CombinationReallifeExplorer";
-import PermCombGrowthRace from "./common/3-1-counting/perm-comb-growth-race/PermCombGrowthRace";
-import CombinationIdentityExplorer from "./common/3-1-counting/combination-identity-explorer/CombinationIdentityExplorer";
-import CombinationApplicationExplorer from "./common/3-1-counting/combination-application-explorer/CombinationApplicationExplorer";
-import CountingDailySumin from "./common/3-1-counting/counting-daily-sumin/CountingDailySumin";
-import MapColoringExplorer from "./common/3-1-counting/map-coloring-explorer/MapColoringExplorer";
-import MatrixPixelExplorer from "./common/4-1-matrix/matrix-pixel-explorer/MatrixPixelExplorer";
-import MatrixEqualityGame from "./common/4-1-matrix/matrix-equality-game/MatrixEqualityGame";
-import MatrixOpsExplore from "./common/4-1-matrix/matrix-ops-explore/MatrixOpsExplore";
-import MatrixMulReallife from "./common/4-1-matrix/matrix-mul-reallife/MatrixMulReallife";
-import MatrixCardDiceGame from "./common/4-1-matrix/matrix-card-dice-game/MatrixCardDiceGame";
-import MatrixCipherExplorer from "./common/4-1-matrix/matrix-cipher-explorer/MatrixCipherExplorer";
-import MatrixPopulationMigration from "./common/4-1-matrix/matrix-population-migration/MatrixPopulationMigration";
+const DiceCountingExplorer = dynamic(() => import("./common/3-1-counting/dice-counting-explorer/DiceCountingExplorer"), { loading: ActivityLoading });
+const AdditionMultiplicationRule = dynamic(() => import("./common/3-1-counting/addition-multiplication-rule/AdditionMultiplicationRule"), { loading: ActivityLoading });
+const PermutationReallifeExplorer = dynamic(() => import("./common/3-1-counting/permutation-reallife-explorer/PermutationReallifeExplorer"), { loading: ActivityLoading });
+const PermutationIdentityExplorer = dynamic(() => import("./common/3-1-counting/permutation-identity-explorer/PermutationIdentityExplorer"), { loading: ActivityLoading });
+const CombinationReallifeExplorer = dynamic(() => import("./common/3-1-counting/combination-reallife-explorer/CombinationReallifeExplorer"), { loading: ActivityLoading });
+const PermCombGrowthRace = dynamic(() => import("./common/3-1-counting/perm-comb-growth-race/PermCombGrowthRace"), { loading: ActivityLoading });
+const CombinationIdentityExplorer = dynamic(() => import("./common/3-1-counting/combination-identity-explorer/CombinationIdentityExplorer"), { loading: ActivityLoading });
+const CombinationApplicationExplorer = dynamic(() => import("./common/3-1-counting/combination-application-explorer/CombinationApplicationExplorer"), { loading: ActivityLoading });
+const CountingDailySumin = dynamic(() => import("./common/3-1-counting/counting-daily-sumin/CountingDailySumin"), { loading: ActivityLoading });
+const MapColoringExplorer = dynamic(() => import("./common/3-1-counting/map-coloring-explorer/MapColoringExplorer"), { loading: ActivityLoading });
+const MatrixPixelExplorer = dynamic(() => import("./common/4-1-matrix/matrix-pixel-explorer/MatrixPixelExplorer"), { loading: ActivityLoading });
+const MatrixEqualityGame = dynamic(() => import("./common/4-1-matrix/matrix-equality-game/MatrixEqualityGame"), { loading: ActivityLoading });
+const MatrixOpsExplore = dynamic(() => import("./common/4-1-matrix/matrix-ops-explore/MatrixOpsExplore"), { loading: ActivityLoading });
+const MatrixMulReallife = dynamic(() => import("./common/4-1-matrix/matrix-mul-reallife/MatrixMulReallife"), { loading: ActivityLoading });
+const MatrixCardDiceGame = dynamic(() => import("./common/4-1-matrix/matrix-card-dice-game/MatrixCardDiceGame"), { loading: ActivityLoading });
+const MatrixCipherExplorer = dynamic(() => import("./common/4-1-matrix/matrix-cipher-explorer/MatrixCipherExplorer"), { loading: ActivityLoading });
+const MatrixPopulationMigration = dynamic(() => import("./common/4-1-matrix/matrix-population-migration/MatrixPopulationMigration"), { loading: ActivityLoading });
 
 // ─── 공통수학2 ──────────────────────────────────────────────
 // [1] 도형의 방정식 — (1) 평면좌표 · 선분의 내분
-import TwoPointDistanceLab from "./common2/1-1-1-segment-division/two-point-distance/TwoPointDistanceLab";
-import InternalDivisionLab from "./common2/1-1-1-segment-division/internal-division-lab/InternalDivisionLab";
-import CentroidLab from "./common2/1-1-1-segment-division/centroid-lab/CentroidLab";
-import BlockStackingLab from "./common2/1-1-1-segment-division/block-stacking-lab/BlockStackingLab";
+const TwoPointDistanceLab = dynamic(() => import("./common2/1-1-1-segment-division/two-point-distance/TwoPointDistanceLab"), { loading: ActivityLoading });
+const InternalDivisionLab = dynamic(() => import("./common2/1-1-1-segment-division/internal-division-lab/InternalDivisionLab"), { loading: ActivityLoading });
+const CentroidLab = dynamic(() => import("./common2/1-1-1-segment-division/centroid-lab/CentroidLab"), { loading: ActivityLoading });
+const BlockStackingLab = dynamic(() => import("./common2/1-1-1-segment-division/block-stacking-lab/BlockStackingLab"), { loading: ActivityLoading });
 // [1] 도형의 방정식 — (2) 직선의 방정식 · 두 직선의 평행과 수직
-import LineEquationLab from "./common2/1-1-2-parallel-perpendicular/line-equation-lab/LineEquationLab";
-import TwoLinesRelationLab from "./common2/1-1-2-parallel-perpendicular/two-lines-relation-lab/TwoLinesRelationLab";
+const LineEquationLab = dynamic(() => import("./common2/1-1-2-parallel-perpendicular/line-equation-lab/LineEquationLab"), { loading: ActivityLoading });
+const TwoLinesRelationLab = dynamic(() => import("./common2/1-1-2-parallel-perpendicular/two-lines-relation-lab/TwoLinesRelationLab"), { loading: ActivityLoading });
 // [1] 도형의 방정식 — (3) 점과 직선 사이의 거리
-import PointLineDistanceLab from "./common2/1-1-3-point-line-distance/point-line-distance-lab/PointLineDistanceLab";
-import ParallelPerpLab from "./common2/1-1-3-point-line-distance/parallel-perp-lab/ParallelPerpLab";
+const PointLineDistanceLab = dynamic(() => import("./common2/1-1-3-point-line-distance/point-line-distance-lab/PointLineDistanceLab"), { loading: ActivityLoading });
+const ParallelPerpLab = dynamic(() => import("./common2/1-1-3-point-line-distance/parallel-perp-lab/ParallelPerpLab"), { loading: ActivityLoading });
 // [1] 도형의 방정식 — (4) 원의 방정식
-import CircleEquationLab from "./common2/1-2-1-circle-equation/circle-equation-lab/CircleEquationLab";
-import CircleGeneralFormLab from "./common2/1-2-1-circle-equation/circle-general-form-lab/CircleGeneralFormLab";
-import TangentAxisCircleLab from "./common2/1-2-1-circle-equation/tangent-axis-circle-lab/TangentAxisCircleLab";
-import ApolloniusCircleLab from "./common2/1-2-1-circle-equation/apollonius-circle-lab/ApolloniusCircleLab";
-import CircleLineRelationLab from "./common2/1-2-2-circle-line-relation/circle-line-relation-lab/CircleLineRelationLab";
-import CircleTangentLineLab from "./common2/1-2-2-circle-line-relation/circle-tangent-line-lab/CircleTangentLineLab";
-import TranslationLab from "./common2/1-3-1-translation/translation-lab/TranslationLab";
-import ReflectionLab from "./common2/1-3-2-reflection/reflection-lab/ReflectionLab";
-import LineYxReflectionLab from "./common2/1-3-2-reflection/line-yx-reflection-lab/LineYxReflectionLab";
-import GeneralSymmetryLab from "./common2/1-3-2-reflection/general-symmetry-lab/GeneralSymmetryLab";
-import ShortestPathLab from "./common2/1-3-2-reflection/shortest-path-lab/ShortestPathLab";
-import TessellationLab from "./common2/1-3-2-reflection/tessellation-lab/TessellationLab";
-import MoveCardLab from "./common2/1-3-2-reflection/move-card-lab/MoveCardLab";
+const CircleEquationLab = dynamic(() => import("./common2/1-2-1-circle-equation/circle-equation-lab/CircleEquationLab"), { loading: ActivityLoading });
+const CircleGeneralFormLab = dynamic(() => import("./common2/1-2-1-circle-equation/circle-general-form-lab/CircleGeneralFormLab"), { loading: ActivityLoading });
+const TangentAxisCircleLab = dynamic(() => import("./common2/1-2-1-circle-equation/tangent-axis-circle-lab/TangentAxisCircleLab"), { loading: ActivityLoading });
+const ApolloniusCircleLab = dynamic(() => import("./common2/1-2-1-circle-equation/apollonius-circle-lab/ApolloniusCircleLab"), { loading: ActivityLoading });
+const CircleLineRelationLab = dynamic(() => import("./common2/1-2-2-circle-line-relation/circle-line-relation-lab/CircleLineRelationLab"), { loading: ActivityLoading });
+const CircleTangentLineLab = dynamic(() => import("./common2/1-2-2-circle-line-relation/circle-tangent-line-lab/CircleTangentLineLab"), { loading: ActivityLoading });
+const TranslationLab = dynamic(() => import("./common2/1-3-1-translation/translation-lab/TranslationLab"), { loading: ActivityLoading });
+const ReflectionLab = dynamic(() => import("./common2/1-3-2-reflection/reflection-lab/ReflectionLab"), { loading: ActivityLoading });
+const LineYxReflectionLab = dynamic(() => import("./common2/1-3-2-reflection/line-yx-reflection-lab/LineYxReflectionLab"), { loading: ActivityLoading });
+const GeneralSymmetryLab = dynamic(() => import("./common2/1-3-2-reflection/general-symmetry-lab/GeneralSymmetryLab"), { loading: ActivityLoading });
+const ShortestPathLab = dynamic(() => import("./common2/1-3-2-reflection/shortest-path-lab/ShortestPathLab"), { loading: ActivityLoading });
+const TessellationLab = dynamic(() => import("./common2/1-3-2-reflection/tessellation-lab/TessellationLab"), { loading: ActivityLoading });
+const MoveCardLab = dynamic(() => import("./common2/1-3-2-reflection/move-card-lab/MoveCardLab"), { loading: ActivityLoading });
 // 2-1-1 집합의 뜻과 표현
-import SetNotationLab from "./common2/2-1-1-set-notation/set-notation-lab/SetNotationLab";
-import SetGameLab from "./common2/2-1-1-set-notation/set-game-lab/SetGameLab";
+const SetNotationLab = dynamic(() => import("./common2/2-1-1-set-notation/set-notation-lab/SetNotationLab"), { loading: ActivityLoading });
+const SetGameLab = dynamic(() => import("./common2/2-1-1-set-notation/set-game-lab/SetGameLab"), { loading: ActivityLoading });
 // 2-1-2 집합 사이의 포함관계
-import SubsetLab from "./common2/2-1-2-subset/subset-lab/SubsetLab";
-import SubsetCountLab from "./common2/2-1-2-subset/subset-count-lab/SubsetCountLab";
+const SubsetLab = dynamic(() => import("./common2/2-1-2-subset/subset-lab/SubsetLab"), { loading: ActivityLoading });
+const SubsetCountLab = dynamic(() => import("./common2/2-1-2-subset/subset-count-lab/SubsetCountLab"), { loading: ActivityLoading });
 // 2-1-3 집합의 연산
-import UnionIntersectionLab from "./common2/2-1-3-set-operation/union-intersection-lab/UnionIntersectionLab";
-import SetLawLab from "./common2/2-1-3-set-operation/set-law-lab/SetLawLab";
-import ComplementLab from "./common2/2-1-3-set-operation/complement-lab/ComplementLab";
-import DeMorganLab from "./common2/2-1-3-set-operation/de-morgan-lab/DeMorganLab";
-import SetMachineLab from "./common2/2-1-3-set-operation/set-machine-lab/SetMachineLab";
+const UnionIntersectionLab = dynamic(() => import("./common2/2-1-3-set-operation/union-intersection-lab/UnionIntersectionLab"), { loading: ActivityLoading });
+const SetLawLab = dynamic(() => import("./common2/2-1-3-set-operation/set-law-lab/SetLawLab"), { loading: ActivityLoading });
+const ComplementLab = dynamic(() => import("./common2/2-1-3-set-operation/complement-lab/ComplementLab"), { loading: ActivityLoading });
+const DeMorganLab = dynamic(() => import("./common2/2-1-3-set-operation/de-morgan-lab/DeMorganLab"), { loading: ActivityLoading });
+const SetMachineLab = dynamic(() => import("./common2/2-1-3-set-operation/set-machine-lab/SetMachineLab"), { loading: ActivityLoading });
 // 2-2-1 명제와 조건
-import PropositionLab from "./common2/2-2-1-proposition/proposition-lab/PropositionLab";
-import NegationLab from "./common2/2-2-1-proposition/negation-lab/NegationLab";
-import QuantifierLab from "./common2/2-2-1-proposition/quantifier-lab/QuantifierLab";
-import ConditionalTruthLab from "./common2/2-2-2-conditional/conditional-truth-lab/ConditionalTruthLab";
-import ConverseContrapositiveLab from "./common2/2-2-2-conditional/converse-contrapositive-lab/ConverseContrapositiveLab";
-import NecessarySufficientLab from "./common2/2-2-2-conditional/necessary-sufficient-lab/NecessarySufficientLab";
-import ProofBasicsLab from "./common2/2-2-3-proof/proof-basics-lab/ProofBasicsLab";
-import IndirectProofLab from "./common2/2-2-3-proof/indirect-proof-lab/IndirectProofLab";
-import AbsoluteInequalityLab from "./common2/2-2-3-proof/absolute-inequality-lab/AbsoluteInequalityLab";
-import FunctionBasicsLab from "./common2/3-1-1-function/function-basics-lab/FunctionBasicsLab";
-import FunctionTypesLab from "./common2/3-1-1-function/function-types-lab/FunctionTypesLab";
-import CompositeFunctionLab from "./common2/3-1-2-composite/composite-function-lab/CompositeFunctionLab";
-import InverseFunctionLab from "./common2/3-1-3-inverse/inverse-function-lab/InverseFunctionLab";
-import InverseGraphLab from "./common2/3-1-3-inverse/inverse-graph-lab/InverseGraphLab";
-import CipherInverseLab from "./common2/3-1-3-inverse/cipher-inverse-lab/CipherInverseLab";
-import RationalBasicsLab from "./common2/3-2-1-rational-function/rational-basics-lab/RationalBasicsLab";
-import RationalGraphLab from "./common2/3-2-1-rational-function/rational-graph-lab/RationalGraphLab";
-import IrrationalBasicsLab from "./common2/3-2-2-irrational-function/irrational-basics-lab/IrrationalBasicsLab";
-import IrrationalGraphLab from "./common2/3-2-2-irrational-function/irrational-graph-lab/IrrationalGraphLab";
-import IrrationalLifeLab from "./common2/3-2-2-irrational-function/irrational-life-lab/IrrationalLifeLab";
-import FunctionArtLab from "./common2/3-2-2-irrational-function/function-art-lab/FunctionArtLab";
+const PropositionLab = dynamic(() => import("./common2/2-2-1-proposition/proposition-lab/PropositionLab"), { loading: ActivityLoading });
+const NegationLab = dynamic(() => import("./common2/2-2-1-proposition/negation-lab/NegationLab"), { loading: ActivityLoading });
+const QuantifierLab = dynamic(() => import("./common2/2-2-1-proposition/quantifier-lab/QuantifierLab"), { loading: ActivityLoading });
+const ConditionalTruthLab = dynamic(() => import("./common2/2-2-2-conditional/conditional-truth-lab/ConditionalTruthLab"), { loading: ActivityLoading });
+const ConverseContrapositiveLab = dynamic(() => import("./common2/2-2-2-conditional/converse-contrapositive-lab/ConverseContrapositiveLab"), { loading: ActivityLoading });
+const NecessarySufficientLab = dynamic(() => import("./common2/2-2-2-conditional/necessary-sufficient-lab/NecessarySufficientLab"), { loading: ActivityLoading });
+const ProofBasicsLab = dynamic(() => import("./common2/2-2-3-proof/proof-basics-lab/ProofBasicsLab"), { loading: ActivityLoading });
+const IndirectProofLab = dynamic(() => import("./common2/2-2-3-proof/indirect-proof-lab/IndirectProofLab"), { loading: ActivityLoading });
+const AbsoluteInequalityLab = dynamic(() => import("./common2/2-2-3-proof/absolute-inequality-lab/AbsoluteInequalityLab"), { loading: ActivityLoading });
+const FunctionBasicsLab = dynamic(() => import("./common2/3-1-1-function/function-basics-lab/FunctionBasicsLab"), { loading: ActivityLoading });
+const FunctionTypesLab = dynamic(() => import("./common2/3-1-1-function/function-types-lab/FunctionTypesLab"), { loading: ActivityLoading });
+const CompositeFunctionLab = dynamic(() => import("./common2/3-1-2-composite/composite-function-lab/CompositeFunctionLab"), { loading: ActivityLoading });
+const InverseFunctionLab = dynamic(() => import("./common2/3-1-3-inverse/inverse-function-lab/InverseFunctionLab"), { loading: ActivityLoading });
+const InverseGraphLab = dynamic(() => import("./common2/3-1-3-inverse/inverse-graph-lab/InverseGraphLab"), { loading: ActivityLoading });
+const CipherInverseLab = dynamic(() => import("./common2/3-1-3-inverse/cipher-inverse-lab/CipherInverseLab"), { loading: ActivityLoading });
+const RationalBasicsLab = dynamic(() => import("./common2/3-2-1-rational-function/rational-basics-lab/RationalBasicsLab"), { loading: ActivityLoading });
+const RationalGraphLab = dynamic(() => import("./common2/3-2-1-rational-function/rational-graph-lab/RationalGraphLab"), { loading: ActivityLoading });
+const IrrationalBasicsLab = dynamic(() => import("./common2/3-2-2-irrational-function/irrational-basics-lab/IrrationalBasicsLab"), { loading: ActivityLoading });
+const IrrationalGraphLab = dynamic(() => import("./common2/3-2-2-irrational-function/irrational-graph-lab/IrrationalGraphLab"), { loading: ActivityLoading });
+const IrrationalLifeLab = dynamic(() => import("./common2/3-2-2-irrational-function/irrational-life-lab/IrrationalLifeLab"), { loading: ActivityLoading });
+const FunctionArtLab = dynamic(() => import("./common2/3-2-2-irrational-function/function-art-lab/FunctionArtLab"), { loading: ActivityLoading });
 
 // ─── 경제수학 ──────────────────────────────────────────────
 // [1] 수와 생활 속 경제 — (1) 생활 속 경제지표·환율·세금 / (2) 금융
 // 1-1-1 생활 속 경제지표
-import StockIndexLab from "./economics/1-1-1-economic-indicators/stock-index-lab/StockIndexLab";
-import GdpGrowthLab from "./economics/1-1-1-economic-indicators/gdp-growth-lab/GdpGrowthLab";
-import PercentagePointLab from "./economics/1-1-1-economic-indicators/percentage-point-lab/PercentagePointLab";
-import EmploymentLab from "./economics/1-1-1-economic-indicators/employment-lab/EmploymentLab";
+const StockIndexLab = dynamic(() => import("./economics/1-1-1-economic-indicators/stock-index-lab/StockIndexLab"), { loading: ActivityLoading });
+const GdpGrowthLab = dynamic(() => import("./economics/1-1-1-economic-indicators/gdp-growth-lab/GdpGrowthLab"), { loading: ActivityLoading });
+const PercentagePointLab = dynamic(() => import("./economics/1-1-1-economic-indicators/percentage-point-lab/PercentagePointLab"), { loading: ActivityLoading });
+const EmploymentLab = dynamic(() => import("./economics/1-1-1-economic-indicators/employment-lab/EmploymentLab"), { loading: ActivityLoading });
 // 1-1-2 환율
-import ExchangeRateLab from "./economics/1-1-2-exchange-rate/exchange-rate-lab/ExchangeRateLab";
-import ExchangeImpactLab from "./economics/1-1-2-exchange-rate/exchange-impact-lab/ExchangeImpactLab";
-import BigMacLab from "./economics/1-1-2-exchange-rate/bigmac-index-lab/BigMacLab";
-import ExchangeSmartLab from "./economics/1-1-2-exchange-rate/exchange-smart-lab/ExchangeSmartLab";
+const ExchangeRateLab = dynamic(() => import("./economics/1-1-2-exchange-rate/exchange-rate-lab/ExchangeRateLab"), { loading: ActivityLoading });
+const ExchangeImpactLab = dynamic(() => import("./economics/1-1-2-exchange-rate/exchange-impact-lab/ExchangeImpactLab"), { loading: ActivityLoading });
+const BigMacLab = dynamic(() => import("./economics/1-1-2-exchange-rate/bigmac-index-lab/BigMacLab"), { loading: ActivityLoading });
+const ExchangeSmartLab = dynamic(() => import("./economics/1-1-2-exchange-rate/exchange-smart-lab/ExchangeSmartLab"), { loading: ActivityLoading });
 // 1-1-3 세금
-import TaxLab from "./economics/1-1-3-tax/tax-lab/TaxLab";
-import TaxRatesLab from "./economics/1-1-3-tax/tax-rates-lab/TaxRatesLab";
-import IncomeTaxLab from "./economics/1-1-3-tax/income-tax-lab/IncomeTaxLab";
-import CorporateTaxLab from "./economics/1-1-3-tax/corporate-tax-lab/CorporateTaxLab";
-import VatLab from "./economics/1-1-3-tax/vat-lab/VatLab";
-import ExciseTaxLab from "./economics/1-1-3-tax/excise-tax-lab/ExciseTaxLab";
-import CustomsLab from "./economics/1-1-3-tax/customs-lab/CustomsLab";
+const TaxLab = dynamic(() => import("./economics/1-1-3-tax/tax-lab/TaxLab"), { loading: ActivityLoading });
+const TaxRatesLab = dynamic(() => import("./economics/1-1-3-tax/tax-rates-lab/TaxRatesLab"), { loading: ActivityLoading });
+const IncomeTaxLab = dynamic(() => import("./economics/1-1-3-tax/income-tax-lab/IncomeTaxLab"), { loading: ActivityLoading });
+const CorporateTaxLab = dynamic(() => import("./economics/1-1-3-tax/corporate-tax-lab/CorporateTaxLab"), { loading: ActivityLoading });
+const VatLab = dynamic(() => import("./economics/1-1-3-tax/vat-lab/VatLab"), { loading: ActivityLoading });
+const ExciseTaxLab = dynamic(() => import("./economics/1-1-3-tax/excise-tax-lab/ExciseTaxLab"), { loading: ActivityLoading });
+const CustomsLab = dynamic(() => import("./economics/1-1-3-tax/customs-lab/CustomsLab"), { loading: ActivityLoading });
 // 1-2-1 이자와 원리합계
-import InterestRateLab from "./economics/1-2-1-interest/interest-rate-lab/InterestRateLab";
-import SimpleInterestLab from "./economics/1-2-1-interest/simple-interest-lab/SimpleInterestLab";
-import CompoundInterestLab from "./economics/1-2-1-interest/compound-interest-lab/CompoundInterestLab";
-import RuleOf72Lab from "./economics/1-2-1-interest/rule-of-72-lab/RuleOf72Lab";
-import ContinuousCompoundLab from "./economics/1-2-1-interest/continuous-compound-lab/ContinuousCompoundLab";
-import InstallmentSavingsLab from "./economics/1-2-1-interest/installment-savings-lab/InstallmentSavingsLab";
+const InterestRateLab = dynamic(() => import("./economics/1-2-1-interest/interest-rate-lab/InterestRateLab"), { loading: ActivityLoading });
+const SimpleInterestLab = dynamic(() => import("./economics/1-2-1-interest/simple-interest-lab/SimpleInterestLab"), { loading: ActivityLoading });
+const CompoundInterestLab = dynamic(() => import("./economics/1-2-1-interest/compound-interest-lab/CompoundInterestLab"), { loading: ActivityLoading });
+const RuleOf72Lab = dynamic(() => import("./economics/1-2-1-interest/rule-of-72-lab/RuleOf72Lab"), { loading: ActivityLoading });
+const ContinuousCompoundLab = dynamic(() => import("./economics/1-2-1-interest/continuous-compound-lab/ContinuousCompoundLab"), { loading: ActivityLoading });
+const InstallmentSavingsLab = dynamic(() => import("./economics/1-2-1-interest/installment-savings-lab/InstallmentSavingsLab"), { loading: ActivityLoading });
 // 1-2-2 현재가치와 할인율
-import PresentValueLab from "./economics/1-2-2-present-value/present-value-lab/PresentValueLab";
+const PresentValueLab = dynamic(() => import("./economics/1-2-2-present-value/present-value-lab/PresentValueLab"), { loading: ActivityLoading });
 // 1-2-3 연금
-import PensionLab from "./economics/1-2-3-pension/pension-lab/PensionLab";
-import BudgetLifeLab from "./economics/1-2-3-pension/budget-life-lab/BudgetLifeLab";
+const PensionLab = dynamic(() => import("./economics/1-2-3-pension/pension-lab/PensionLab"), { loading: ActivityLoading });
+const BudgetLifeLab = dynamic(() => import("./economics/1-2-3-pension/budget-life-lab/BudgetLifeLab"), { loading: ActivityLoading });
 // 2-1-1 생산함수와 비용함수
-import ProductionFunctionLab from "./economics/2-1-1-production-cost/production-function-lab/ProductionFunctionLab";
-import CostFunctionLab from "./economics/2-1-1-production-cost/cost-function-lab/CostFunctionLab";
+const ProductionFunctionLab = dynamic(() => import("./economics/2-1-1-production-cost/production-function-lab/ProductionFunctionLab"), { loading: ActivityLoading });
+const CostFunctionLab = dynamic(() => import("./economics/2-1-1-production-cost/cost-function-lab/CostFunctionLab"), { loading: ActivityLoading });
 // 2-1-2 수요함수와 공급함수
-import DemandSupplyLab from "./economics/2-1-2-demand-supply/demand-supply-lab/DemandSupplyLab";
-import DemandForecastLab from "./economics/2-1-2-demand-supply/demand-forecast-lab/DemandForecastLab";
-import UtilityFunctionLab from "./economics/2-1-3-utility/utility-function-lab/UtilityFunctionLab";
-import OrdinalCardinalLab from "./economics/2-1-3-utility/ordinal-cardinal-lab/OrdinalCardinalLab";
+const DemandSupplyLab = dynamic(() => import("./economics/2-1-2-demand-supply/demand-supply-lab/DemandSupplyLab"), { loading: ActivityLoading });
+const DemandForecastLab = dynamic(() => import("./economics/2-1-2-demand-supply/demand-forecast-lab/DemandForecastLab"), { loading: ActivityLoading });
+const UtilityFunctionLab = dynamic(() => import("./economics/2-1-3-utility/utility-function-lab/UtilityFunctionLab"), { loading: ActivityLoading });
+const OrdinalCardinalLab = dynamic(() => import("./economics/2-1-3-utility/ordinal-cardinal-lab/OrdinalCardinalLab"), { loading: ActivityLoading });
 // 2-2-1 균형가격의 결정
-import EquilibriumPriceLab from "./economics/2-2-1-equilibrium/equilibrium-price-lab/EquilibriumPriceLab";
-import MarketAdjustLab from "./economics/2-2-1-equilibrium/market-adjust-lab/MarketAdjustLab";
+const EquilibriumPriceLab = dynamic(() => import("./economics/2-2-1-equilibrium/equilibrium-price-lab/EquilibriumPriceLab"), { loading: ActivityLoading });
+const MarketAdjustLab = dynamic(() => import("./economics/2-2-1-equilibrium/market-adjust-lab/MarketAdjustLab"), { loading: ActivityLoading });
 // 2-2-2 균형가격의 변화
-import EquilibriumChangeLab from "./economics/2-2-2-equilibrium-change/equilibrium-change-lab/EquilibriumChangeLab";
-import TaxExplorerLab from "./economics/2-2-2-equilibrium-change/tax-explorer-lab/TaxExplorerLab";
-import InflationLab from "./economics/2-2-2-equilibrium-change/inflation-lab/InflationLab";
-import RegionLab from "./economics/2-2-3-inequality-region/region-lab/RegionLab";
-import SystemRegionLab from "./economics/2-2-3-inequality-region/system-region-lab/SystemRegionLab";
-import LinearProgrammingLab from "./economics/2-2-3-inequality-region/linear-programming-lab/LinearProgrammingLab";
-import PolygonRegionLab from "./economics/2-2-3-inequality-region/polygon-region-lab/PolygonRegionLab";
-import MatrixLab from "./economics/3-1-1-matrix-operations/matrix-lab/MatrixLab";
-import RowSumMeanLab from "./economics/3-1-1-matrix-operations/row-sum-mean-lab/RowSumMeanLab";
-import InverseMatrixLab from "./economics/3-2-1-inverse-matrix/inverse-matrix-lab/InverseMatrixLab";
-import LinearSystemLab from "./economics/3-2-2-matrix-application/linear-system-lab/LinearSystemLab";
-import MatrixUseLab from "./economics/3-2-2-matrix-application/matrix-use-lab/MatrixUseLab";
-import LimitLab from "./economics/4-1-1-function-limit/limit-lab/LimitLab";
-import DerivativeLab from "./economics/4-1-2-differentiation/derivative-lab/DerivativeLab";
-import MarginalLab from "./economics/4-1-3-economic-derivative/marginal-lab/MarginalLab";
-import DilemmaLab from "./economics/4-1-3-economic-derivative/dilemma-lab/DilemmaLab";
-import ExtremumLab from "./economics/4-1-4-graph-shape/extremum-lab/ExtremumLab";
-import ShapeLab from "./economics/4-1-4-graph-shape/shape-lab/ShapeLab";
-import ElasticityLab from "./economics/4-2-1-elasticity/elasticity-lab/ElasticityLab";
-import SupplyElasticityLab from "./economics/4-2-1-elasticity/supply-elasticity-lab/SupplyElasticityLab";
-import ElasticityGraphLab from "./economics/4-2-1-elasticity/elasticity-graph-lab/ElasticityGraphLab";
-import OptimizationLab from "./economics/4-2-2-optimization/optimization-lab/OptimizationLab";
+const EquilibriumChangeLab = dynamic(() => import("./economics/2-2-2-equilibrium-change/equilibrium-change-lab/EquilibriumChangeLab"), { loading: ActivityLoading });
+const TaxExplorerLab = dynamic(() => import("./economics/2-2-2-equilibrium-change/tax-explorer-lab/TaxExplorerLab"), { loading: ActivityLoading });
+const InflationLab = dynamic(() => import("./economics/2-2-2-equilibrium-change/inflation-lab/InflationLab"), { loading: ActivityLoading });
+const RegionLab = dynamic(() => import("./economics/2-2-3-inequality-region/region-lab/RegionLab"), { loading: ActivityLoading });
+const SystemRegionLab = dynamic(() => import("./economics/2-2-3-inequality-region/system-region-lab/SystemRegionLab"), { loading: ActivityLoading });
+const LinearProgrammingLab = dynamic(() => import("./economics/2-2-3-inequality-region/linear-programming-lab/LinearProgrammingLab"), { loading: ActivityLoading });
+const PolygonRegionLab = dynamic(() => import("./economics/2-2-3-inequality-region/polygon-region-lab/PolygonRegionLab"), { loading: ActivityLoading });
+const MatrixLab = dynamic(() => import("./economics/3-1-1-matrix-operations/matrix-lab/MatrixLab"), { loading: ActivityLoading });
+const RowSumMeanLab = dynamic(() => import("./economics/3-1-1-matrix-operations/row-sum-mean-lab/RowSumMeanLab"), { loading: ActivityLoading });
+const InverseMatrixLab = dynamic(() => import("./economics/3-2-1-inverse-matrix/inverse-matrix-lab/InverseMatrixLab"), { loading: ActivityLoading });
+const LinearSystemLab = dynamic(() => import("./economics/3-2-2-matrix-application/linear-system-lab/LinearSystemLab"), { loading: ActivityLoading });
+const MatrixUseLab = dynamic(() => import("./economics/3-2-2-matrix-application/matrix-use-lab/MatrixUseLab"), { loading: ActivityLoading });
+const LimitLab = dynamic(() => import("./economics/4-1-1-function-limit/limit-lab/LimitLab"), { loading: ActivityLoading });
+const DerivativeLab = dynamic(() => import("./economics/4-1-2-differentiation/derivative-lab/DerivativeLab"), { loading: ActivityLoading });
+const MarginalLab = dynamic(() => import("./economics/4-1-3-economic-derivative/marginal-lab/MarginalLab"), { loading: ActivityLoading });
+const DilemmaLab = dynamic(() => import("./economics/4-1-3-economic-derivative/dilemma-lab/DilemmaLab"), { loading: ActivityLoading });
+const ExtremumLab = dynamic(() => import("./economics/4-1-4-graph-shape/extremum-lab/ExtremumLab"), { loading: ActivityLoading });
+const ShapeLab = dynamic(() => import("./economics/4-1-4-graph-shape/shape-lab/ShapeLab"), { loading: ActivityLoading });
+const ElasticityLab = dynamic(() => import("./economics/4-2-1-elasticity/elasticity-lab/ElasticityLab"), { loading: ActivityLoading });
+const SupplyElasticityLab = dynamic(() => import("./economics/4-2-1-elasticity/supply-elasticity-lab/SupplyElasticityLab"), { loading: ActivityLoading });
+const ElasticityGraphLab = dynamic(() => import("./economics/4-2-1-elasticity/elasticity-graph-lab/ElasticityGraphLab"), { loading: ActivityLoading });
+const OptimizationLab = dynamic(() => import("./economics/4-2-2-optimization/optimization-lab/OptimizationLab"), { loading: ActivityLoading });
 
 // ─── 확률과통계 ────────────────────────────────────────────
 // 1-1 순열과 조합
-import RepPermPassword from "./probability/1-1-permutations-combinations/rep-perm-password/RepPermPassword";
-import RepPermMorse from "./probability/1-1-permutations-combinations/rep-perm-morse/RepPermMorse";
-import RepPermTiles from "./probability/1-1-permutations-combinations/rep-perm-tiles/RepPermTiles";
-import RepPermDice from "./probability/1-1-permutations-combinations/rep-perm-dice/RepPermDice";
-import TricolorFlagPerm from "./probability/1-1-permutations-combinations/tricolor-flag/TricolorFlagPerm";
-import CubePathPerm from "./probability/1-1-permutations-combinations/cube-path/CubePathPerm";
-import WordDiamondPerm from "./probability/1-1-permutations-combinations/word-diamond/WordDiamondPerm";
-import RepCombStarsBars from "./probability/1-1-permutations-combinations/rep-comb-stars-bars/RepCombStarsBars";
-import PolyExpandTermCount from "./probability/1-1-permutations-combinations/poly-expand-terms/PolyExpandTermCount";
-import FunctionCountLab from "./probability/1-1-permutations-combinations/function-count/FunctionCountLab";
+const RepPermPassword = dynamic(() => import("./probability/1-1-permutations-combinations/rep-perm-password/RepPermPassword"), { loading: ActivityLoading });
+const RepPermMorse = dynamic(() => import("./probability/1-1-permutations-combinations/rep-perm-morse/RepPermMorse"), { loading: ActivityLoading });
+const RepPermTiles = dynamic(() => import("./probability/1-1-permutations-combinations/rep-perm-tiles/RepPermTiles"), { loading: ActivityLoading });
+const RepPermDice = dynamic(() => import("./probability/1-1-permutations-combinations/rep-perm-dice/RepPermDice"), { loading: ActivityLoading });
+const TricolorFlagPerm = dynamic(() => import("./probability/1-1-permutations-combinations/tricolor-flag/TricolorFlagPerm"), { loading: ActivityLoading });
+const CubePathPerm = dynamic(() => import("./probability/1-1-permutations-combinations/cube-path/CubePathPerm"), { loading: ActivityLoading });
+const WordDiamondPerm = dynamic(() => import("./probability/1-1-permutations-combinations/word-diamond/WordDiamondPerm"), { loading: ActivityLoading });
+const RepCombStarsBars = dynamic(() => import("./probability/1-1-permutations-combinations/rep-comb-stars-bars/RepCombStarsBars"), { loading: ActivityLoading });
+const PolyExpandTermCount = dynamic(() => import("./probability/1-1-permutations-combinations/poly-expand-terms/PolyExpandTermCount"), { loading: ActivityLoading });
+const FunctionCountLab = dynamic(() => import("./probability/1-1-permutations-combinations/function-count/FunctionCountLab"), { loading: ActivityLoading });
 
 // 1-2 이항정리
-import BinomialCoeffViz from "./probability/1-2-binomial-theorem/binomial-coeff-viz/BinomialCoeffViz";
-import BinomialTheoremApply from "./probability/1-2-binomial-theorem/binomial-theorem-apply/BinomialTheoremApply";
-import GaltonBoard from "./probability/1-2-binomial-theorem/galton-board/GaltonBoard";
-import PascalTriangleProperties from "./probability/1-2-binomial-theorem/pascal-triangle-properties/PascalTriangleProperties";
-import PolygonCountCircles from "./probability/1-2-binomial-theorem/polygon-count-circles/PolygonCountCircles";
-import PascalFractal from "./probability/1-2-binomial-theorem/pascal-fractal/PascalFractal";
-import MorraGame from "./probability/1-2-binomial-theorem/morra-game/MorraGame";
+const BinomialCoeffViz = dynamic(() => import("./probability/1-2-binomial-theorem/binomial-coeff-viz/BinomialCoeffViz"), { loading: ActivityLoading });
+const BinomialTheoremApply = dynamic(() => import("./probability/1-2-binomial-theorem/binomial-theorem-apply/BinomialTheoremApply"), { loading: ActivityLoading });
+const GaltonBoard = dynamic(() => import("./probability/1-2-binomial-theorem/galton-board/GaltonBoard"), { loading: ActivityLoading });
+const PascalTriangleProperties = dynamic(() => import("./probability/1-2-binomial-theorem/pascal-triangle-properties/PascalTriangleProperties"), { loading: ActivityLoading });
+const PolygonCountCircles = dynamic(() => import("./probability/1-2-binomial-theorem/polygon-count-circles/PolygonCountCircles"), { loading: ActivityLoading });
+const PascalFractal = dynamic(() => import("./probability/1-2-binomial-theorem/pascal-fractal/PascalFractal"), { loading: ActivityLoading });
+const MorraGame = dynamic(() => import("./probability/1-2-binomial-theorem/morra-game/MorraGame"), { loading: ActivityLoading });
 
 // 2-1 확률의 개념과 활용
-import TrialEventVocabGame from "./probability/2-1-prob-concept/trial-event-vocab-game/TrialEventVocabGame";
-import WeirdDiceSim from "./probability/2-1-prob-concept/weird-dice-sim/WeirdDiceSim";
-import StatisticalProbSim from "./probability/2-1-prob-concept/statistical-prob-sim/StatisticalProbSim";
-import StatProbExperiment from "./probability/2-1-prob-concept/stat-prob-experiment/StatProbExperiment";
-import DiceLab from "./probability/2-1-prob-concept/dice-lab/DiceLab";
-import BuffonNeedle from "./probability/2-1-prob-concept/buffon-needle/BuffonNeedle";
-import BertrandParadox from "./probability/2-1-prob-concept/bertrand-paradox/BertrandParadox";
-import ProbBasicProperties from "./probability/2-1-prob-concept/prob-basic-properties/ProbBasicProperties";
+const TrialEventVocabGame = dynamic(() => import("./probability/2-1-prob-concept/trial-event-vocab-game/TrialEventVocabGame"), { loading: ActivityLoading });
+const WeirdDiceSim = dynamic(() => import("./probability/2-1-prob-concept/weird-dice-sim/WeirdDiceSim"), { loading: ActivityLoading });
+const StatisticalProbSim = dynamic(() => import("./probability/2-1-prob-concept/statistical-prob-sim/StatisticalProbSim"), { loading: ActivityLoading });
+const StatProbExperiment = dynamic(() => import("./probability/2-1-prob-concept/stat-prob-experiment/StatProbExperiment"), { loading: ActivityLoading });
+const DiceLab = dynamic(() => import("./probability/2-1-prob-concept/dice-lab/DiceLab"), { loading: ActivityLoading });
+const BuffonNeedle = dynamic(() => import("./probability/2-1-prob-concept/buffon-needle/BuffonNeedle"), { loading: ActivityLoading });
+const BertrandParadox = dynamic(() => import("./probability/2-1-prob-concept/bertrand-paradox/BertrandParadox"), { loading: ActivityLoading });
+const ProbBasicProperties = dynamic(() => import("./probability/2-1-prob-concept/prob-basic-properties/ProbBasicProperties"), { loading: ActivityLoading });
 
 // 2-1-2 확률의 덧셈정리
-import ProbAdditionTheorem from "./probability/2-1-prob-concept/prob-addition-theorem/ProbAdditionTheorem";
-import BirthdayParadoxMini from "./probability/2-1-prob-concept/birthday-paradox-mini/BirthdayParadoxMini";
-import SimpsonsParadoxMini from "./probability/2-1-prob-concept/simpsons-paradox-mini/SimpsonsParadoxMini";
+const ProbAdditionTheorem = dynamic(() => import("./probability/2-1-prob-concept/prob-addition-theorem/ProbAdditionTheorem"), { loading: ActivityLoading });
+const BirthdayParadoxMini = dynamic(() => import("./probability/2-1-prob-concept/birthday-paradox-mini/BirthdayParadoxMini"), { loading: ActivityLoading });
+const SimpsonsParadoxMini = dynamic(() => import("./probability/2-1-prob-concept/simpsons-paradox-mini/SimpsonsParadoxMini"), { loading: ActivityLoading });
 
 // 2-2-1 조건부확률
-import OddPrimeConditional from "./probability/2-2-conditional-prob/odd-prime-conditional/OddPrimeConditional";
-import ConditionalProbExplorer from "./probability/2-2-conditional-prob/conditional-prob-explorer/ConditionalProbExplorer";
-import BayesTheoremMini from "./probability/2-2-conditional-prob/bayes-theorem-mini/BayesTheoremMini";
-import MontyHallMini from "./probability/2-2-conditional-prob/monty-hall-mini/MontyHallMini";
-import NontransitiveDice from "./probability/2-2-conditional-prob/nontransitive-dice/NontransitiveDice";
+const OddPrimeConditional = dynamic(() => import("./probability/2-2-conditional-prob/odd-prime-conditional/OddPrimeConditional"), { loading: ActivityLoading });
+const ConditionalProbExplorer = dynamic(() => import("./probability/2-2-conditional-prob/conditional-prob-explorer/ConditionalProbExplorer"), { loading: ActivityLoading });
+const BayesTheoremMini = dynamic(() => import("./probability/2-2-conditional-prob/bayes-theorem-mini/BayesTheoremMini"), { loading: ActivityLoading });
+const MontyHallMini = dynamic(() => import("./probability/2-2-conditional-prob/monty-hall-mini/MontyHallMini"), { loading: ActivityLoading });
+const NontransitiveDice = dynamic(() => import("./probability/2-2-conditional-prob/nontransitive-dice/NontransitiveDice"), { loading: ActivityLoading });
 
 // 2-2-2 사건의 독립과 종속
-import IndependenceVsExclusive from "./probability/2-2-conditional-prob/independence-vs-exclusive/IndependenceVsExclusive";
-import DeMereLetter from "./probability/2-2-conditional-prob/de-mere-letter/DeMereLetter";
-import IndependentTrialApply from "./probability/2-2-conditional-prob/independent-trial-apply/IndependentTrialApply";
-import RandomResponseSurvey from "./probability/2-2-conditional-prob/random-response-survey/RandomResponseSurvey";
-import MonteCarloSim from "./probability/2-2-conditional-prob/monte-carlo-sim/MonteCarloSim";
+const IndependenceVsExclusive = dynamic(() => import("./probability/2-2-conditional-prob/independence-vs-exclusive/IndependenceVsExclusive"), { loading: ActivityLoading });
+const DeMereLetter = dynamic(() => import("./probability/2-2-conditional-prob/de-mere-letter/DeMereLetter"), { loading: ActivityLoading });
+const IndependentTrialApply = dynamic(() => import("./probability/2-2-conditional-prob/independent-trial-apply/IndependentTrialApply"), { loading: ActivityLoading });
+const RandomResponseSurvey = dynamic(() => import("./probability/2-2-conditional-prob/random-response-survey/RandomResponseSurvey"), { loading: ActivityLoading });
+const MonteCarloSim = dynamic(() => import("./probability/2-2-conditional-prob/monte-carlo-sim/MonteCarloSim"), { loading: ActivityLoading });
 
 // 3-1-1 확률변수와 확률분포
-import RvClassifyGame from "./probability/3-1-prob-distribution/rv-classify-game/RvClassifyGame";
-import DistributionZoo from "./probability/3-1-prob-distribution/distribution-zoo/DistributionZoo";
+const RvClassifyGame = dynamic(() => import("./probability/3-1-prob-distribution/rv-classify-game/RvClassifyGame"), { loading: ActivityLoading });
+const DistributionZoo = dynamic(() => import("./probability/3-1-prob-distribution/distribution-zoo/DistributionZoo"), { loading: ActivityLoading });
 
 // 3-1-2 이산확률변수의 기댓값과 표준편차
-import SeunggyeongdoSim from "./probability/3-1-prob-distribution/seunggyeongdo-sim/SeunggyeongdoSim";
-import AxbNumberLineLab from "./probability/3-1-prob-distribution/axb-number-line-lab/AxbNumberLineLab";
-import RvMeanVarLab from "./probability/3-1-prob-distribution/rv-mean-var-lab/RvMeanVarLab";
-import RvSpreadsheetLab from "./probability/3-1-prob-distribution/rv-spreadsheet-lab/RvSpreadsheetLab";
+const SeunggyeongdoSim = dynamic(() => import("./probability/3-1-prob-distribution/seunggyeongdo-sim/SeunggyeongdoSim"), { loading: ActivityLoading });
+const AxbNumberLineLab = dynamic(() => import("./probability/3-1-prob-distribution/axb-number-line-lab/AxbNumberLineLab"), { loading: ActivityLoading });
+const RvMeanVarLab = dynamic(() => import("./probability/3-1-prob-distribution/rv-mean-var-lab/RvMeanVarLab"), { loading: ActivityLoading });
+const RvSpreadsheetLab = dynamic(() => import("./probability/3-1-prob-distribution/rv-spreadsheet-lab/RvSpreadsheetLab"), { loading: ActivityLoading });
 
 // 3-1-3 이항분포
-import BinomialMeanVarExplorer from "./probability/3-1-prob-distribution/binomial-mean-var-explorer/BinomialMeanVarExplorer";
-import BinomialGraphSim from "./probability/3-1-prob-distribution/binomial-graph-sim/BinomialGraphSim";
-import LlnBinomialSimple from "./probability/3-1-prob-distribution/lln-binomial-simple/LlnBinomialSimple";
-import HardyWeinbergMini from "./probability/3-1-prob-distribution/hardy-weinberg-mini/HardyWeinbergMini";
+const BinomialMeanVarExplorer = dynamic(() => import("./probability/3-1-prob-distribution/binomial-mean-var-explorer/BinomialMeanVarExplorer"), { loading: ActivityLoading });
+const BinomialGraphSim = dynamic(() => import("./probability/3-1-prob-distribution/binomial-graph-sim/BinomialGraphSim"), { loading: ActivityLoading });
+const LlnBinomialSimple = dynamic(() => import("./probability/3-1-prob-distribution/lln-binomial-simple/LlnBinomialSimple"), { loading: ActivityLoading });
+const HardyWeinbergMini = dynamic(() => import("./probability/3-1-prob-distribution/hardy-weinberg-mini/HardyWeinbergMini"), { loading: ActivityLoading });
 
 // 3-1-4 정규분포
-import NormalCompareP5 from "./probability/3-1-prob-distribution/normal-compare-p5/NormalCompareP5";
-import StdNormalTableQuiz from "./probability/3-1-prob-distribution/std-normal-table-quiz/StdNormalTableQuiz";
-import BinomNormalApprox from "./probability/3-1-prob-distribution/binom-normal-approx/BinomNormalApprox";
+const NormalCompareP5 = dynamic(() => import("./probability/3-1-prob-distribution/normal-compare-p5/NormalCompareP5"), { loading: ActivityLoading });
+const StdNormalTableQuiz = dynamic(() => import("./probability/3-1-prob-distribution/std-normal-table-quiz/StdNormalTableQuiz"), { loading: ActivityLoading });
+const BinomNormalApprox = dynamic(() => import("./probability/3-1-prob-distribution/binom-normal-approx/BinomNormalApprox"), { loading: ActivityLoading });
 
 // 3-2-1 모집단과 표본
-import CensusOrSampleQuiz from "./probability/3-2-statistical-estimation/census-or-sample-quiz/CensusOrSampleQuiz";
-import RandomSamplingLab from "./probability/3-2-statistical-estimation/random-sampling-lab/RandomSamplingLab";
-import SamplingMethodsLab from "./probability/3-2-statistical-estimation/sampling-methods-lab/SamplingMethodsLab";
+const CensusOrSampleQuiz = dynamic(() => import("./probability/3-2-statistical-estimation/census-or-sample-quiz/CensusOrSampleQuiz"), { loading: ActivityLoading });
+const RandomSamplingLab = dynamic(() => import("./probability/3-2-statistical-estimation/random-sampling-lab/RandomSamplingLab"), { loading: ActivityLoading });
+const SamplingMethodsLab = dynamic(() => import("./probability/3-2-statistical-estimation/sampling-methods-lab/SamplingMethodsLab"), { loading: ActivityLoading });
 
 // 3-2-2 모평균의 추정
-import PopSampleMeanLab from "./probability/3-2-statistical-estimation/pop-sample-mean-lab/PopSampleMeanLab";
-import SampleVarianceN1Lab from "./probability/3-2-statistical-estimation/sample-variance-n1-lab/SampleVarianceN1Lab";
-import SampleMeanDistLab from "./probability/3-2-statistical-estimation/sample-mean-dist-lab/SampleMeanDistLab";
-import SamplingMeanRelationLab from "./probability/3-2-statistical-estimation/sampling-mean-relation-lab/SamplingMeanRelationLab";
-import CiConfidenceTradeoffLab from "./probability/3-2-statistical-estimation/ci-confidence-tradeoff-lab/CiConfidenceTradeoffLab";
-import CiMeaningLab from "./probability/3-2-statistical-estimation/ci-meaning-lab/CiMeaningLab";
-import CiLengthFactorsLab from "./probability/3-2-statistical-estimation/ci-length-factors-lab/CiLengthFactorsLab";
+const PopSampleMeanLab = dynamic(() => import("./probability/3-2-statistical-estimation/pop-sample-mean-lab/PopSampleMeanLab"), { loading: ActivityLoading });
+const SampleVarianceN1Lab = dynamic(() => import("./probability/3-2-statistical-estimation/sample-variance-n1-lab/SampleVarianceN1Lab"), { loading: ActivityLoading });
+const SampleMeanDistLab = dynamic(() => import("./probability/3-2-statistical-estimation/sample-mean-dist-lab/SampleMeanDistLab"), { loading: ActivityLoading });
+const SamplingMeanRelationLab = dynamic(() => import("./probability/3-2-statistical-estimation/sampling-mean-relation-lab/SamplingMeanRelationLab"), { loading: ActivityLoading });
+const CiConfidenceTradeoffLab = dynamic(() => import("./probability/3-2-statistical-estimation/ci-confidence-tradeoff-lab/CiConfidenceTradeoffLab"), { loading: ActivityLoading });
+const CiMeaningLab = dynamic(() => import("./probability/3-2-statistical-estimation/ci-meaning-lab/CiMeaningLab"), { loading: ActivityLoading });
+const CiLengthFactorsLab = dynamic(() => import("./probability/3-2-statistical-estimation/ci-length-factors-lab/CiLengthFactorsLab"), { loading: ActivityLoading });
 
 // 3-2-3 모비율의 추정
-import SampleProportionDistLab from "./probability/3-2-statistical-estimation/sample-proportion-dist-lab/SampleProportionDistLab";
-import CiProportionLab from "./probability/3-2-statistical-estimation/ci-proportion-lab/CiProportionLab";
-import CiProportionNewsLab from "./probability/3-2-statistical-estimation/ci-proportion-news-lab/CiProportionNewsLab";
+const SampleProportionDistLab = dynamic(() => import("./probability/3-2-statistical-estimation/sample-proportion-dist-lab/SampleProportionDistLab"), { loading: ActivityLoading });
+const CiProportionLab = dynamic(() => import("./probability/3-2-statistical-estimation/ci-proportion-lab/CiProportionLab"), { loading: ActivityLoading });
+const CiProportionNewsLab = dynamic(() => import("./probability/3-2-statistical-estimation/ci-proportion-news-lab/CiProportionNewsLab"), { loading: ActivityLoading });
 
 // 교육과정 외(X) — 원순열·분할
-import CircularPermAnchor from "./probability/X-extracurricular/circular-perm-anchor/CircularPermAnchor";
-import PolygonEdgeArrangements from "./probability/X-extracurricular/polygon-edge-arrangements/PolygonEdgeArrangements";
+const CircularPermAnchor = dynamic(() => import("./probability/X-extracurricular/circular-perm-anchor/CircularPermAnchor"), { loading: ActivityLoading });
+const PolygonEdgeArrangements = dynamic(() => import("./probability/X-extracurricular/polygon-edge-arrangements/PolygonEdgeArrangements"), { loading: ActivityLoading });
 
 // ─── 영재 ──────────────────────────────────────────────────
 // [1] 기이한 소수의 세계
-import SieveEratosthenes from "./gifted/1-primes/sieve-eratosthenes/SieveEratosthenes";
-import MultiplicativeFunctions from "./gifted/1-primes/multiplicative-functions/MultiplicativeFunctions";
-import ZetaExplorer from "./gifted/1-primes/zeta-explorer/ZetaExplorer";
-import ZetaArithmetic from "./gifted/1-primes/zeta-arithmetic/ZetaArithmetic";
+const SieveEratosthenes = dynamic(() => import("./gifted/1-primes/sieve-eratosthenes/SieveEratosthenes"), { loading: ActivityLoading });
+const MultiplicativeFunctions = dynamic(() => import("./gifted/1-primes/multiplicative-functions/MultiplicativeFunctions"), { loading: ActivityLoading });
+const ZetaExplorer = dynamic(() => import("./gifted/1-primes/zeta-explorer/ZetaExplorer"), { loading: ActivityLoading });
+const ZetaArithmetic = dynamic(() => import("./gifted/1-primes/zeta-arithmetic/ZetaArithmetic"), { loading: ActivityLoading });
 // [2] 시어핀스키 삼각형과 카오스 게임
-import DoublePendulum from "./gifted/2-sierpinski-chaos/double-pendulum/DoublePendulum";
-import LorenzButterfly from "./gifted/2-sierpinski-chaos/lorenz-butterfly/LorenzButterfly";
-import LorenzAttractor from "./gifted/2-sierpinski-chaos/lorenz-attractor/LorenzAttractor";
-import FractalDimensions from "./gifted/2-sierpinski-chaos/fractal-dimensions/FractalDimensions";
-import SierpinskiProps from "./gifted/2-sierpinski-chaos/sierpinski-props/SierpinskiProps";
-import ChaosgameAddress from "./gifted/2-sierpinski-chaos/chaosgame-address/ChaosgameAddress";
-import ChaosgameBu from "./gifted/2-sierpinski-chaos/chaosgame-bu/ChaosgameBu";
+const DoublePendulum = dynamic(() => import("./gifted/2-sierpinski-chaos/double-pendulum/DoublePendulum"), { loading: ActivityLoading });
+const LorenzButterfly = dynamic(() => import("./gifted/2-sierpinski-chaos/lorenz-butterfly/LorenzButterfly"), { loading: ActivityLoading });
+const LorenzAttractor = dynamic(() => import("./gifted/2-sierpinski-chaos/lorenz-attractor/LorenzAttractor"), { loading: ActivityLoading });
+const FractalDimensions = dynamic(() => import("./gifted/2-sierpinski-chaos/fractal-dimensions/FractalDimensions"), { loading: ActivityLoading });
+const SierpinskiProps = dynamic(() => import("./gifted/2-sierpinski-chaos/sierpinski-props/SierpinskiProps"), { loading: ActivityLoading });
+const ChaosgameAddress = dynamic(() => import("./gifted/2-sierpinski-chaos/chaosgame-address/ChaosgameAddress"), { loading: ActivityLoading });
+const ChaosgameBu = dynamic(() => import("./gifted/2-sierpinski-chaos/chaosgame-bu/ChaosgameBu"), { loading: ActivityLoading });
 // [3] 사진과 그림을 활용한 시선
-import VanishingPointDraw from "./gifted/3-perspective-art/vanishing-point-draw/VanishingPointDraw";
-import MeasuringPointDistance from "./gifted/3-perspective-art/measuring-point-distance/MeasuringPointDistance";
-import AmbassadorsSkull from "./gifted/3-perspective-art/ambassadors-skull/AmbassadorsSkull";
-import PerspectiveProjection from "./gifted/3-perspective-art/perspective-projection/PerspectiveProjection";
-import HarmonicPerspective from "./gifted/3-perspective-art/harmonic-perspective/HarmonicPerspective";
-import TrinityDistance from "./gifted/3-perspective-art/trinity-distance/TrinityDistance";
+const VanishingPointDraw = dynamic(() => import("./gifted/3-perspective-art/vanishing-point-draw/VanishingPointDraw"), { loading: ActivityLoading });
+const MeasuringPointDistance = dynamic(() => import("./gifted/3-perspective-art/measuring-point-distance/MeasuringPointDistance"), { loading: ActivityLoading });
+const AmbassadorsSkull = dynamic(() => import("./gifted/3-perspective-art/ambassadors-skull/AmbassadorsSkull"), { loading: ActivityLoading });
+const PerspectiveProjection = dynamic(() => import("./gifted/3-perspective-art/perspective-projection/PerspectiveProjection"), { loading: ActivityLoading });
+const HarmonicPerspective = dynamic(() => import("./gifted/3-perspective-art/harmonic-perspective/HarmonicPerspective"), { loading: ActivityLoading });
+const TrinityDistance = dynamic(() => import("./gifted/3-perspective-art/trinity-distance/TrinityDistance"), { loading: ActivityLoading });
 // [4] 작도 게임
-import EuclideaWarmup from "./gifted/4-euclidea/euclidea-warmup/EuclideaWarmup";
-import EuclideaToolSteps from "./gifted/4-euclidea/euclidea-tool-steps/EuclideaToolSteps";
-import EuclideaBingo from "./gifted/4-euclidea/euclidea-bingo/EuclideaBingo";
+const EuclideaWarmup = dynamic(() => import("./gifted/4-euclidea/euclidea-warmup/EuclideaWarmup"), { loading: ActivityLoading });
+const EuclideaToolSteps = dynamic(() => import("./gifted/4-euclidea/euclidea-tool-steps/EuclideaToolSteps"), { loading: ActivityLoading });
+const EuclideaBingo = dynamic(() => import("./gifted/4-euclidea/euclidea-bingo/EuclideaBingo"), { loading: ActivityLoading });
 
 // 이식 완료된 미니활동: activitySlug(임포트된 "<folder>/<slug>") → React 컴포넌트.
 // 자체 렌더(추가 props 불필요). 등록되지 않은 슬러그는 ActivityRenderer 가 '준비 중'으로 표시.
