@@ -35,8 +35,9 @@ const ANTHROPIC_VERSION = "2023-06-01";
 const MAX_TOKENS = 16000;
 // 생각의 깊이. 세특 한 문단 작성에는 medium 이 품질·비용 균형점(Opus 5.5 의 기본값).
 const EFFORT = "medium";
-// 분량만 고쳐 쓰는 후속 요청은 생각을 짧게 — 빠르고 싸다.
-const REVISION_EFFORT = "low";
+// 분량을 고쳐 쓰는 후속 요청의 생각 깊이. 처음엔 low 였으나, 줄여 쓴 결과가 최종본이 되는
+// 경우가 많고 그때 문장이 거칠어질 수 있어(비문·목적어 누락) 초안과 같은 medium 으로 올렸다.
+const REVISION_EFFORT = "medium";
 // 범위(목표의 95~100%)를 벗어났을 때 고쳐 쓰게 하는 최대 횟수.
 const MAX_REVISIONS = 2;
 // 안전 분류기 거절 시 서버가 다른 모델로 자동 재시도하는 기능(beta).
