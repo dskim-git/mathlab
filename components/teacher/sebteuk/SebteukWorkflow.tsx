@@ -216,6 +216,10 @@ export function SebteukWorkflow({
   const [students, setStudents] = useState<StudentLite[]>([]);
   const [selStudentId, setSelStudentId] = useState<string>("");
   const [studentsLoading, setStudentsLoading] = useState(false);
+  // 이 수업 범위(학년도·학기·교과)에 저장된 세특 초안 수 — 학생 버튼 색 표시용.
+  const [draftCounts, setDraftCounts] = useState<Record<string, number>>({});
+  // 학생 버튼 필터 — 켜면 세특이 아직 없는 학생만 보여 준다.
+  const [onlyUnwritten, setOnlyUnwritten] = useState(false);
 
   // 학생 활동 기록 + 별표 성찰
   const [records, setRecords] = useState<RecordRow[]>([]);
@@ -289,8 +293,11 @@ export function SebteukWorkflow({
   const loadStudents = useCallback(async () => {
     if (!selCourseId) {
       setStudents([]);
+      setDraftCounts({});
       return;
     }
+    const course = courses.find((c) => c.id === selCourseId);
+    if (!course) return;
     setStudentsLoading(true);
     const { data } = await supabase
       .from("course_students")
@@ -310,9 +317,28 @@ export function SebteukWorkflow({
         a.class_number - b.class_number ||
         a.student_number - b.student_number
     );
+
+    // 학생별 저장된 세특 수 — 아래 상세 패널(sebteuk_drafts 조회)과 같은 3축 범위.
+    const counts: Record<string, number> = {};
+    if (list.length > 0) {
+      const { data: dRows } = await supabase
+        .from("sebteuk_drafts")
+        .select("student_id")
+        .in(
+          "student_id",
+          list.map((s) => s.id)
+        )
+        .eq("school_year", course.school_year)
+        .eq("semester", course.semester)
+        .eq("subject", course.subject);
+      for (const r of (dRows ?? []) as { student_id: string }[]) {
+        counts[r.student_id] = (counts[r.student_id] ?? 0) + 1;
+      }
+    }
     setStudents(list);
+    setDraftCounts(counts);
     setStudentsLoading(false);
-  }, [selCourseId]);
+  }, [selCourseId, courses]);
 
   useEffect(() => {
     loadStudents();
@@ -444,7 +470,14 @@ export function SebteukWorkflow({
         marked
       )
     );
-    setDrafts((draftRes.data ?? []) as DraftRow[]);
+    const draftRows = (draftRes.data ?? []) as DraftRow[];
+    setDrafts(draftRows);
+    // 저장·삭제 직후에도 학생 버튼 색이 맞도록 이 학생 건수를 갱신한다.
+    setDraftCounts((prev) =>
+      prev[selStudentId] === draftRows.length
+        ? prev
+        : { ...prev, [selStudentId]: draftRows.length }
+    );
     // 앞 과목 초안 — 기본으로 가장 최근 확정본(없으면 가장 최근 초안) 하나만 참고 자료로.
     const pDrafts = partner?.drafts ?? [];
     setPartnerDrafts(pDrafts);
@@ -745,6 +778,26 @@ export function SebteukWorkflow({
   }
 
   const selStudent = students.find((s) => s.id === selStudentId);
+  const writtenCount = students.filter((s) => (draftCounts[s.id] ?? 0) > 0).length;
+  // 학반별 묶음 — 선택 수업처럼 여러 반이 섞이면 반마다 머리글을 단다.
+  // '미작성만 보기'여도 지금 고른 학생은 남겨 둔다(저장하자마자 버튼이 사라지지 않게).
+  const studentGroups = useMemo(() => {
+    const groups: { label: string; students: StudentLite[] }[] = [];
+    for (const s of students) {
+      if (
+        onlyUnwritten &&
+        (draftCounts[s.id] ?? 0) > 0 &&
+        s.id !== selStudentId
+      ) {
+        continue;
+      }
+      const label = `${s.grade}학년 ${s.class_number}반`;
+      const last = groups[groups.length - 1];
+      if (last && last.label === label) last.students.push(s);
+      else groups.push({ label, students: [s] });
+    }
+    return groups;
+  }, [students, onlyUnwritten, draftCounts, selStudentId]);
 
   return (
     <div className="space-y-6">
@@ -832,25 +885,104 @@ export function SebteukWorkflow({
       <section className="rounded-2xl border border-white/10 bg-slate-900/40 p-5 sm:p-6">
         <h2 className="text-base font-bold">2. 학생 선택</h2>
         <div className="mt-3">
-          <label htmlFor="sel-student" className="text-xs font-semibold text-slate-300">
-            {selCourse
-              ? `${selCourse.name} 수강생 (${students.length}명)`
-              : "수업을 먼저 선택하세요"}
-          </label>
-          <select
-            id="sel-student"
-            value={selStudentId}
-            onChange={(e) => setSelStudentId(e.target.value)}
-            disabled={!selCourseId || studentsLoading || students.length === 0}
-            className="mt-1 w-full rounded border border-white/10 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:ring-2 focus:ring-cyan-300/40 disabled:opacity-60"
-          >
-            <option value="">— 학생 선택 —</option>
-            {students.map((s) => (
-              <option key={s.id} value={s.id}>
-                {studentLabel(s)}
-              </option>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-slate-300">
+              {selCourse
+                ? `${selCourse.name} 수강생 (${students.length}명)`
+                : "수업을 먼저 선택하세요"}
+              {studentsLoading ? (
+                <span className="ml-2 font-normal text-slate-400">불러오는 중...</span>
+              ) : null}
+            </p>
+            {selCourse && students.length > 0 ? (
+              <div className="flex items-center gap-3 text-[11px] text-slate-400">
+                <span className="flex items-center gap-1">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm border border-emerald-300/60 bg-emerald-400/30" />
+                  세특 작성 {writtenCount}명
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="inline-block h-2.5 w-2.5 rounded-sm border border-white/20 bg-slate-800" />
+                  미작성 {students.length - writtenCount}명
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setOnlyUnwritten((v) => !v)}
+                  aria-pressed={onlyUnwritten}
+                  className={
+                    "rounded-full border px-2.5 py-0.5 font-semibold transition " +
+                    (onlyUnwritten
+                      ? "border-cyan-300/60 bg-cyan-300/15 text-cyan-100"
+                      : "border-white/15 text-slate-300 hover:bg-white/5")
+                  }
+                >
+                  {onlyUnwritten ? "✓ 미작성만 보는 중" : "미작성만 보기"}
+                </button>
+              </div>
+            ) : null}
+          </div>
+          {selCourse && !studentsLoading && students.length === 0 ? (
+            <p className="mt-2 text-[11px] text-amber-200">
+              이 수업에 가입한 수강생이 없습니다.
+            </p>
+          ) : null}
+          {onlyUnwritten &&
+          students.length > 0 &&
+          studentGroups.length === 0 ? (
+            <p className="mt-2 text-[11px] text-emerald-200">
+              모든 학생의 세특이 작성되었습니다.
+            </p>
+          ) : null}
+          <div className="mt-2 space-y-3">
+            {studentGroups.map((g) => (
+              <div key={g.label}>
+                {studentGroups.length > 1 ? (
+                  <p className="mb-1 text-[11px] font-semibold text-slate-400">
+                    {g.label}
+                  </p>
+                ) : null}
+                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-8">
+                  {g.students.map((s) => {
+                    const count = draftCounts[s.id] ?? 0;
+                    const selected = s.id === selStudentId;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSelStudentId(s.id)}
+                        aria-pressed={selected}
+                        title={
+                          studentLabel(s) +
+                          (count > 0 ? ` · 세특 ${count}건` : " · 세특 미작성")
+                        }
+                        className={
+                          "relative rounded-lg border px-2 py-1.5 text-left transition " +
+                          (count > 0
+                            ? "border-emerald-300/45 bg-emerald-400/15 text-emerald-50 hover:bg-emerald-400/25"
+                            : "border-white/10 bg-slate-800/60 text-slate-200 hover:bg-slate-700/70") +
+                          (selected
+                            ? " ring-2 ring-cyan-300 ring-offset-1 ring-offset-slate-950"
+                            : "")
+                        }
+                      >
+                        <span
+                          className={
+                            "block text-[10px] " +
+                            (count > 0 ? "text-emerald-200/80" : "text-slate-400")
+                          }
+                        >
+                          {s.student_number}번
+                          {count > 0 ? ` · ${count}건` : ""}
+                        </span>
+                        <span className="block truncate text-sm font-semibold">
+                          {s.profiles?.name ?? "(이름 없음)"}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             ))}
-          </select>
+          </div>
         </div>
       </section>
 
