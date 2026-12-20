@@ -259,10 +259,10 @@ export function SebteukWorkflow({
   const [noteError, setNoteError] = useState("");
 
   // 옛 앱(Streamlit) 이식 데이터 — AI 입력에 합산할지 토글.
-  // subject 가 NULL 이면 '교과 무관' 자료 — 목록에는 보이되 기본 선택은 하지 않는다.
+  // 옛 성찰·설문(교과 무관 NULL 자료 포함)은 모두 기본 선택하지 않는다 — 교사가 직접 체크.
   const [legacyRecords, setLegacyRecords] = useState<LegacyReflectionRow[]>([]);
   const [surveyRecords, setSurveyRecords] = useState<SurveyResponseRow[]>([]);
-  // 옛 성찰·설문도 개별 선택 (records 와 동일 패턴). 학생 선택 시 default 모두 선택.
+  // 옛 성찰·설문도 개별 선택. 학생을 골라도 기본 선택은 없다.
   const [selectedLegacyIds, setSelectedLegacyIds] = useState<Set<string>>(new Set());
   const [selectedSurveyIds, setSelectedSurveyIds] = useState<Set<string>>(new Set());
 
@@ -385,7 +385,7 @@ export function SebteukWorkflow({
     // 모든 기록 조회는 (학년도 · 학기 · 교과) 로 좁힌다 — 다른 교과·학기 성찰이
     // 이 초안에 섞이지 않게 하는 핵심 지점.
     // 옛 성찰·설문은 subject 가 NULL 인 '교과 무관' 자료가 있을 수 있어 함께 통과시키되,
-    // 아래에서 기본 선택은 하지 않는다.
+    // 기본 선택은 하지 않는다(교사가 직접 체크).
     const [recRes, prioRes, draftRes, noteRes, legacyRes, surveyRes, partnerRes] = await Promise.all([
       supabase
         .from("activity_responses")
@@ -449,7 +449,6 @@ export function SebteukWorkflow({
 
     const partner = partnerRes && partnerRes.ok ? partnerRes.data : null;
     setPartnerError(partnerRes && !partnerRes.ok ? partnerRes.error : "");
-    const partnerSubject = combining && combined ? combined.partner : null;
 
     const mainRows = (recRes.data ?? []) as unknown as RecordRow[];
     const partnerRows = partner?.records ?? [];
@@ -478,12 +477,9 @@ export function SebteukWorkflow({
         ? prev
         : { ...prev, [selStudentId]: draftRows.length }
     );
-    // 앞 과목 초안 — 기본으로 가장 최근 확정본(없으면 가장 최근 초안) 하나만 참고 자료로.
-    const pDrafts = partner?.drafts ?? [];
-    setPartnerDrafts(pDrafts);
-    const firstPick =
-      pDrafts.find((d) => d.status === "finalized") ?? pDrafts[0] ?? null;
-    setSelectedPartnerDraftIds(new Set(firstPick ? [firstPick.id] : []));
+    // 앞 과목 초안 — 기본 선택 없음. 참고 자료로 쓸 초안은 교사가 직접 체크한다.
+    setPartnerDrafts(partner?.drafts ?? []);
+    setSelectedPartnerDraftIds(new Set());
     const noteRow = noteRes.data as { note: string } | null;
     const initialNote = noteRow?.note ?? "";
     setNoteText(initialNote);
@@ -500,15 +496,9 @@ export function SebteukWorkflow({
     ];
     setLegacyRecords(lRows);
     setSurveyRecords(sRows);
-    // 이 교과(합산이면 앞 과목 포함)의 기록만 기본 선택 — 교과 무관(NULL) 자료는 교사가 직접 체크.
-    const inScope = (s: string | null) =>
-      s !== null && (s === selSubject || s === partnerSubject);
-    setSelectedLegacyIds(
-      new Set(lRows.filter((r) => inScope(r.subject)).map((r) => r.id))
-    );
-    setSelectedSurveyIds(
-      new Set(sRows.filter((r) => inScope(r.subject)).map((r) => r.id))
-    );
+    // 옛 앱 성찰·사전/사후 설문은 기본 선택 없음 — AI 입력에 넣을 것만 교사가 직접 체크한다.
+    setSelectedLegacyIds(new Set());
+    setSelectedSurveyIds(new Set());
     setRecordsLoading(false);
     setSavedDraftId(null);
     setSaveOk(false);
@@ -520,7 +510,6 @@ export function SebteukWorkflow({
     teacherProfileId,
     selCourseId,
     combining,
-    combined,
   ]);
 
   useEffect(() => {
@@ -1368,8 +1357,7 @@ export function SebteukWorkflow({
           <p className="mt-1 text-xs text-slate-400">
             {combined.partner} 때 작성해 둔 초안입니다. 체크한 초안은 참고 자료로 AI
             입력에 포함되어, 그 내용을 살려 두 과목을 아우르는 한 편으로 다시
-            씁니다. 기본으로 가장 최근 확정본(없으면 가장 최근 초안) 하나가
-            선택됩니다.
+            씁니다. 기본으로는 선택되어 있지 않습니다.
           </p>
           <ul className="mt-3 max-h-80 space-y-2 overflow-y-auto pr-1">
             {partnerDrafts.map((d) => {
