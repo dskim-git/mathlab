@@ -18,6 +18,7 @@ import {
   pickFinal,
   revisionInstruction,
 } from "@/lib/ai/sebteukLength";
+import { applyWordingRules } from "@/lib/ai/sebteukWording";
 import { combinedFor, combinedInstruction } from "@/lib/ai/sebteukCombined";
 
 /**
@@ -214,7 +215,8 @@ export async function POST(req: Request) {
       }
       break;
     }
-    const text = normalizeBody(r.text);
+    // 낱말 고정(견주다→비교하다, 까닭→이유)을 분량 측정 전에 적용한다.
+    const text = normalizeBody(applyWordingRules(r.text));
     candidates.push(text);
 
     const instruction = revisionInstruction(
